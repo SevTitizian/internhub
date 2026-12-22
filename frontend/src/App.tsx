@@ -7,6 +7,7 @@ import BoardPage from './pages/BoardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import JobsPage from './pages/JobsPage'
 import LoginPage from './pages/LoginPage'
+import NotFoundPage from './pages/NotFoundPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import StatsPage from './pages/StatsPage'
 
@@ -42,7 +43,7 @@ export default function App() {
             </RequireAuth>
           }
         />
-        <Route path="*" element={<p className="text-slate-500">Page not found.</p>} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )

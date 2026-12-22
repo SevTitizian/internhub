@@ -70,4 +70,23 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
     expect(calls.some((c) => c.path === '/auth/logout')).toBe(true)
   })
+
+  it('opens on sign-up from a sign-up link, and can show the password', async () => {
+    mockApi({})
+    const { user } = renderApp('/login?mode=signup')
+    expect(await screen.findByRole('heading', { name: 'Create your free account' })).toBeInTheDocument()
+    const password = screen.getByLabelText('Password')
+    expect(password).toHaveAttribute('type', 'password')
+    await user.click(screen.getByRole('button', { name: 'Show' }))
+    expect(password).toHaveAttribute('type', 'text')
+    await user.click(screen.getByRole('button', { name: 'Hide' }))
+    expect(password).toHaveAttribute('type', 'password')
+  })
+
+  it('shows a not-found page with a way home', async () => {
+    mockApi({})
+    renderApp('/no-such-page')
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse internships' })).toHaveAttribute('href', '/')
+  })
 })

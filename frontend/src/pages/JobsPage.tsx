@@ -172,7 +172,7 @@ function Intro() {
         move them from applied to offer on a board, and see your response rate.
       </p>
       <Link
-        to="/login?next=/"
+        to="/login?mode=signup&next=/"
         className="shrink-0 self-start rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500 sm:ml-auto sm:self-auto"
       >
         Get started
