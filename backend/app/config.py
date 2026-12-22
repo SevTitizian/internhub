@@ -35,6 +35,12 @@ class Settings(BaseSettings):
         return url
 
     @model_validator(mode="after")
+    def database_for_production(self):
+        if self.environment == "production" and self.database_url.startswith("sqlite"):
+            raise ValueError("DATABASE_URL must be set to a Postgres URL in production")
+        return self
+
+    @model_validator(mode="after")
     def secret_key_for_production(self):
         if not self.secret_key:
             if self.environment == "production":

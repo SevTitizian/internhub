@@ -22,12 +22,23 @@ def test_database_url_uses_psycopg(url):
     assert Settings(database_url=url).database_url == "postgresql+psycopg://u:p@host/db?sslmode=require"
 
 
+PG = "postgresql://u:p@host/db"
+
+
+def test_production_requires_postgres():
+    with pytest.raises(ValidationError, match="DATABASE_URL must be set"):
+        Settings(environment="production", secret_key="x" * 32)
+    assert Settings(environment="production", secret_key="x" * 32, database_url=PG).database_url.startswith(
+        "postgresql"
+    )
+
+
 def test_production_requires_a_strong_secret_key():
     with pytest.raises(ValidationError, match="SECRET_KEY must be set"):
-        Settings(environment="production", secret_key="")
+        Settings(environment="production", secret_key="", database_url=PG)
     with pytest.raises(ValidationError, match="at least 32"):
-        Settings(environment="production", secret_key="short")
-    assert Settings(environment="production", secret_key="x" * 32).secret_key == "x" * 32
+        Settings(environment="production", secret_key="short", database_url=PG)
+    assert Settings(environment="production", secret_key="x" * 32, database_url=PG).secret_key == "x" * 32
 
 
 def test_development_makes_a_random_key():
