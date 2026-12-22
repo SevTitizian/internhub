@@ -19,7 +19,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
   useEffect(() => onUnauthorized(signedOut), [signedOut])
 
-  const signedIn = useCallback(() => queryClient.fetchQuery({ queryKey: ME, queryFn: api.me, staleTime: 0 }), [queryClient])
+  // A check still running from page load started before the session cookie existed and would answer
+  // "logged out", and fetchQuery would reuse it: cancel it so this fetch asks again.
+  const signedIn = useCallback(async () => {
+    await queryClient.cancelQueries({ queryKey: ME })
+    return queryClient.fetchQuery({ queryKey: ME, queryFn: api.me, staleTime: 0 })
+  }, [queryClient])
 
   const login = useCallback(
     async (email: string, password: string) => {
