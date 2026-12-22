@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.ingest import sources
-from app.ingest.parsing import COUNTRIES, bachelors_ok, country_of, dedupe_key, is_match, parse_posted
+from app.ingest.parsing import COUNTRIES, bachelors_ok, country_of, dedupe_key, is_match, is_swe_title, parse_posted
 from app.models import Job
 
 log = logging.getLogger(__name__)
@@ -61,6 +61,8 @@ def combine(board_jobs: list[dict], simplify_jobs: list[dict]) -> list[dict]:
     seen: set = set()
     out = []
     for raw in matched + simplify_jobs:
+        if not is_swe_title(raw["title"]):
+            continue
         key = dedupe_key(raw["company"], raw["title"])
         if key in seen or raw["url"] in seen or raw["external_id"] in seen:
             continue

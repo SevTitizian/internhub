@@ -133,6 +133,27 @@ def bachelors_ok(text: str) -> bool:
     return bool(BACHELORS.search(text)) or not ADVANCED.search(text)
 
 
+# Titles that name a non-engineering role. They are dropped unless the title also names a software role.
+NON_SWE = re.compile(
+    r"analyst|analytics|business intelligence|\bgis\b|geographic information|sales|marketing|policy|clinical"
+    r"|finance|accounting|actuar|business operations|rev ?ops|people|recruit|legal|supply chain|procurement"
+    r"|quality|mechanical|electrical|civil|chemical|manufacturing|process engineer|hardware|construction",
+    re.I,
+)
+IT_ROLE = re.compile(r"\bIT\b")  # case-sensitive: IT support and IT innovation roles, not the word "it"
+STRONG_SWE = re.compile(
+    r"software|developer|\bswe\b|full.?stack|back.?end|front.?end|programmer|machine learning|\bml\b"
+    r"|data engineer|ai engineer|platform engineer|devops|site reliability|\bsre\b|security engineer"
+    r"|mobile|\bios\b|android|\bweb\b|data scien|application development",
+    re.I,
+)
+
+
+def is_swe_title(title: str) -> bool:
+    """False for titles that name a non-engineering role and no software role."""
+    return bool(STRONG_SWE.search(title)) or not (NON_SWE.search(title) or IT_ROLE.search(title))
+
+
 def is_match(title: str, text: str) -> bool:
     """A summer 2027 software internship: intern + software words in the title, the term anywhere."""
     return bool(

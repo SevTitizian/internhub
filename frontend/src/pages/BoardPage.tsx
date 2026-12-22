@@ -58,7 +58,7 @@ function Column({ status, apps, onOpen }: { status: Status; apps: Application[];
     <section
       ref={setNodeRef}
       aria-label={STATUS_LABEL[status]}
-      className={`flex w-64 shrink-0 flex-col gap-2 rounded-xl p-2 transition-colors ${isOver ? 'bg-indigo-50' : 'bg-slate-100'}`}
+      className={`flex min-w-40 flex-1 flex-col gap-2 rounded-xl p-2 transition-colors ${isOver ? 'bg-indigo-50' : 'bg-slate-100'}`}
     >
       <h2 className="flex items-center gap-2 px-1 py-1 text-sm font-medium text-slate-700">
         <span className={`size-2 rounded-full ${STATUS_DOT[status]}`} />
@@ -154,7 +154,7 @@ export default function BoardPage() {
           </div>
           <DragOverlay>
             {dragging && (
-              <div className="w-60 rotate-2 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
+              <div className="w-48 rotate-2 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
                 <CardBody app={dragging} />
               </div>
             )}

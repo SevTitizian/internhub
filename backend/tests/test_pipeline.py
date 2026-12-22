@@ -87,3 +87,16 @@ def test_run_skips_closing_when_a_source_fails(db, make_job):
     assert result.closed == 0
     db.refresh(stale)
     assert stale.is_active
+
+
+def test_board_display_name_overrides_the_slug():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=load_fixture("greenhouse.json"))
+
+    jobs, failed = sources.fetch_boards(
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        {"greenhouse": {"payward": {"domain": "kraken.com", "name": "Kraken"}}},
+    )
+    assert not failed
+    assert {j["company"] for j in jobs} == {"Kraken"}
+    assert {j["domain"] for j in jobs} == {"kraken.com"}

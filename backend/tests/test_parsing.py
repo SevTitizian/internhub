@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.ingest.parsing import bachelors_ok, country_of, find_salary, is_match, parse_posted, to_text
+from app.ingest.parsing import bachelors_ok, country_of, find_salary, is_match, is_swe_title, parse_posted, to_text
 
 
 @pytest.mark.parametrize(
@@ -67,3 +67,41 @@ def test_parse_posted_formats(value):
 @pytest.mark.parametrize("value", [None, "", "not a date"])
 def test_parse_posted_invalid(value):
     assert parse_posted(value) is None
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Software Engineer Intern",
+        "Software Engineer Intern - Data Analytics",  # names a software role, so analytics doesn't drop it
+        "Machine Learning Intern",
+        "Data Science Intern, Algorithms",
+        "Research Scientist Intern - Recommendation",
+        "Embedded Software Co-op",
+        "Production Digitalization Intern - Data / Computer Science",
+        "Web Developer Intern, Marketing Technology",
+        "Data Scientist Intern - Product Analytics",
+        "Data Science & Analytics Intern",
+        "College to Corporate IT Intern - Application Development",
+    ],
+)
+def test_swe_titles_are_kept(title):
+    assert is_swe_title(title)
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Data Analyst Intern",
+        "Business Analytics Intern - Commercial Sales",
+        "IT Innovation & Research Intern - Summer 2027",
+        "Quality Systems Apex Co-op",
+        "Quality & Data Analytics Co-op",
+        "GIS Co-op",
+        "Mechanical Engineering Intern",
+        "Business Operations Engineer Intern",
+        "Summer Internship - Business Intelligence",
+    ],
+)
+def test_non_swe_titles_are_dropped(title):
+    assert not is_swe_title(title)

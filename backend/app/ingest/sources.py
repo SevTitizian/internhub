@@ -166,21 +166,31 @@ BOARDS = {
 }
 
 
-def load_companies() -> dict[str, dict[str, str]]:
+# companies.json maps each board slug to the company's domain (used for its logo), or to
+# {"domain": ..., "name": ...} when the board's slug isn't the company's name (Kraken's is "payward").
+Companies = dict[str, dict[str, str | dict[str, str]]]
+
+
+def load_companies() -> Companies:
     return json.loads(COMPANIES_FILE.read_text())
 
 
-def fetch_boards(client: httpx.Client, companies: dict[str, dict[str, str]]) -> tuple[list[dict], list[str]]:
+def fetch_boards(client: httpx.Client, companies: Companies) -> tuple[list[dict], list[str]]:
     """All company-board postings, fetched in parallel. Returns (jobs, names of boards that failed)."""
-    tasks = [(ats, slug, domain) for ats, cos in companies.items() for slug, domain in cos.items()]
+    tasks = [(ats, slug, entry) for ats, cos in companies.items() for slug, entry in cos.items()]
 
     def run(task):
-        ats, slug, domain = task
+        ats, slug, entry = task
+        domain, name = (entry["domain"], entry.get("name")) if isinstance(entry, dict) else (entry, None)
         url, parse = BOARDS[ats]
         try:
             resp = client.get(url.format(slug=slug))
             resp.raise_for_status()
-            return parse(resp.json(), slug, domain), None
+            jobs = parse(resp.json(), slug, domain)
+            if name:
+                for job in jobs:
+                    job["company"] = name
+            return jobs, None
         except (httpx.HTTPError, ValueError, KeyError):
             return [], f"{ats}:{slug}"
 
