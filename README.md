@@ -32,7 +32,11 @@ Search every open summer 2027 software engineering internship in the US, Canada 
 - **Accounts**: passwords are hashed with Argon2id. The session is a signed JWT in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production), so page scripts can't read it. Cookie-authenticated writes also need an `X-Requested-With` header, which a cross-site form can't send. API clients can still use a Bearer token (the OAuth2 "Authorize" button in `/docs` works). Unknown emails take as long to reject as wrong passwords, so login timing doesn't reveal who has an account.
 - **Password reset**: an emailed one-time link valid for 30 minutes. Only a SHA-256 hash of the token is stored. The response is the same whether or not the email has an account, and requests are rate-limited. Resetting the password signs out every other session, through a session version stored in each token. Reset only switches on when an email provider is configured. Otherwise the app hides it rather than promise an email that never arrives (the live site runs without one).
 - **Account deletion** needs the password and removes the user's applications and history with them.
-- **Frontend** (`frontend/`): React and TypeScript. The jobs search keeps its filters in the URL, so a search can be bookmarked or shared. On the drag-and-drop board, moves show at once and roll back if the server refuses them. Every action also works from the keyboard, through the card's detail panel.
+- **Frontend** (`frontend/`): React and TypeScript.
+  - **Jobs search:** filters live in the URL, so a search can be bookmarked or shared. Filter by country, salary, the past week, one company (click its name), or hide jobs you already track. Postings under 3 days old get a New badge. `/` jumps to the search box. On phones each row becomes a card.
+  - **Board:** drag and drop, where moves show at once and roll back if the server refuses them. Every action also works from the keyboard, through the card's detail panel.
+  - **Next steps and follow-ups:** each application can carry a next step with a date ("OA due", "Final round"). Cards turn amber when it's within 3 days and red when overdue, and a Coming up strip lists the next two weeks. Cards in Applied show how long you've waited, and after 3 weeks they say there's been no reply.
+  - **Board tools:** filter the board, or export it to CSV for a spreadsheet. Cells that would run as spreadsheet formulas are defused.
 - **Stats**: applications per week, response rate, the median wait for a first reply, and how far applications get (applied → OA or interview → interviewed → offer). They are computed from the status history, so an application that was later rejected still counts as having had its interview. Every chart has a table view, keyboard-reachable tooltips and screen-reader labels.
 - **Application tracker**: users track ingested postings or jobs found elsewhere. Every status change is stored as an event, which is what the stats page measures response rates from. One user's applications are invisible to another: they return 404, not 403.
 
@@ -67,16 +71,17 @@ docker compose exec app python -m app.ingest
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/jobs` | Search and filter. Query params: `q`, `country` (repeatable), `company`, `source`, `has_salary`, `include_closed`, `sort` (`relevance`, the default with `q`; `newest`; `oldest`; `company`), `page`, `page_size` |
+| GET | `/api/jobs` | Search and filter. Query params: `q`, `country` (repeatable), `company`, `source`, `has_salary`, `include_closed`, `sort` (`relevance`, the default with `q`; `newest`; `oldest`; `company`), `posted_within_days`, `hide_tracked` (with a session), `page`, `page_size`. Also returns `total` and `updated_at` (the last ingest) |
 | GET | `/api/jobs/{id}` | One posting |
 | POST | `/api/auth/register` | Create an account (`email`, `password`); sets the session cookie and returns a token |
 | POST | `/api/auth/login` | Form fields `username` (email) and `password`; sets the session cookie and returns a token |
 | POST | `/api/auth/logout` | Clear the session cookie |
 | GET / DELETE | `/api/auth/me` | The signed-in user; `DELETE` with `{"password"}` deletes the account |
-| POST | `/api/auth/forgot-password` | Email a reset link (`email`); always answers 202 |
+| GET | `/api/auth/options` | Which account features this deployment supports (`password_reset` needs an email provider) |
+| POST | `/api/auth/forgot-password` | Email a reset link (`email`); always answers 202, or 503 when reset is off |
 | POST | `/api/auth/reset-password` | `token` + new `password`; signs out other sessions |
 | GET | `/api/applications` | Your applications, newest activity first; optional `status` filter |
-| POST | `/api/applications` | Track a job: `job_id`, or `company` + `title` (+ `url`) for one found elsewhere |
+| POST | `/api/applications` | Track a job: `job_id`, or `company` + `title` (+ `url`) for one found elsewhere; optional `notes`, `next_step`, `next_step_on` |
 | GET / PATCH / DELETE | `/api/applications/{id}` | Read, update (status, notes, applied date…) or remove one |
 | GET | `/api/stats` | Your stats: totals, response rate, median days to a reply, weekly counts, funnel |
 | GET | `/api/health` | Health check |
@@ -88,9 +93,9 @@ Example: `GET /api/jobs?q=backend&country=CA&country=US&page_size=10`
 ## Tests
 
 ```bash
-make test                  # backend: 114 tests: parsers, pipeline (mocked HTTP), search, auth, sessions, password reset, tracker, stats, production config
+make test                  # backend: 130 tests: parsers, pipeline (mocked HTTP), search, auth, sessions, password reset, tracker, stats, production config
 make lint
-cd frontend && npm test    # frontend: 43 tests: API client, search, login, password reset, account, board, stats
+cd frontend && npm test    # frontend: 62 tests: API client, search and filters, login, password reset, account, board, next steps, CSV, stats
 make e2e                   # 5 Playwright tests in a real browser (see below)
 ```
 
@@ -127,3 +132,5 @@ Rate limits are kept in memory, which is right for the single instance this runs
 - [x] Postgres full-text search with relevance ranking
 - [x] httpOnly cookie sessions, password reset by email, account deletion
 - [x] Playwright end-to-end tests in CI
+- [x] Next steps with due dates, follow-up hints, board filter and CSV export
+- [x] Phone layout for the jobs list; past-week, company and hide-tracked filters
