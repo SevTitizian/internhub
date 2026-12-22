@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
 import { api } from '../api/client'
+import { useAuthOptions } from '../auth/useAuthOptions'
 import { AuthCard, FormError, inputClass, primaryButton } from '../components/AuthCard'
 
 export default function ForgotPasswordPage() {
@@ -9,6 +10,7 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const options = useAuthOptions()
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -23,6 +25,16 @@ export default function ForgotPasswordPage() {
     }
   }
 
+  if (options.data && !options.data.password_reset) {
+    return (
+      <AuthCard title="Password reset isn’t available">
+        <p className="text-sm text-slate-600">This site doesn’t send email, so passwords can’t be reset here.</p>
+        <Link to="/login" className="mt-4 inline-block text-sm text-indigo-600 hover:underline">
+          Back to log in
+        </Link>
+      </AuthCard>
+    )
+  }
   if (sent) {
     return (
       <AuthCard title="Check your email">

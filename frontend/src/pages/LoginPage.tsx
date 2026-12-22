@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth/useAuth'
+import { useAuthOptions } from '../auth/useAuthOptions'
 
 /** Only same-site paths, so ?next= can't send someone to another site after login. */
 function safeNext(next: string | null): string {
@@ -10,6 +11,7 @@ function safeNext(next: string | null): string {
 
 export default function LoginPage() {
   const { isLoggedIn, login, register } = useAuth()
+  const canReset = useAuthOptions().data?.password_reset ?? false
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
@@ -71,7 +73,7 @@ export default function LoginPage() {
             className={input}
           />
           {mode === 'register' && <span className="mt-1 block text-xs font-normal text-slate-500">At least 8 characters.</span>}
-          {mode === 'login' && (
+          {mode === 'login' && canReset && (
             <Link to="/forgot-password" className="mt-1 block text-xs font-normal text-indigo-600 hover:underline">
               Forgot your password?
             </Link>

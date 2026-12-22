@@ -39,6 +39,9 @@ export function mockApi(routes: Record<string, Handler>) {
       if (!key && method === 'GET' && path === '/auth/me') {
         return new Response(JSON.stringify({ detail: 'Not logged in' }), { status: 401 }) // logged out by default
       }
+      if (!key && method === 'GET' && path === '/auth/options') {
+        return new Response(JSON.stringify({ password_reset: true }), { status: 200 })
+      }
       if (!key) return new Response(JSON.stringify({ detail: `no mock for ${method} ${path}` }), { status: 500 })
       const result = routes[key](call)
       const [status, data] = Array.isArray(result) && typeof result[0] === 'number' ? result : [200, result]

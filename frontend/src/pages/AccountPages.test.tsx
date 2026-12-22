@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ME, mockApi, renderApp } from '../test/utils'
@@ -12,6 +12,22 @@ describe('forgot and reset password', () => {
     await user.click(screen.getByRole('button', { name: 'Send reset link' }))
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ email: 'ada@example.com' })
+  })
+
+  it('hides password reset when the site can’t send email', async () => {
+    const calls = mockApi({ 'GET /auth/options': () => ({ password_reset: false }) })
+    renderApp('/login')
+    await screen.findByLabelText('Password')
+    await waitFor(() => expect(calls.some((c) => c.path === '/auth/options')).toBe(true))
+    await new Promise((r) => setTimeout(r, 20)) // let the answer render
+    expect(screen.queryByRole('link', { name: 'Forgot your password?' })).not.toBeInTheDocument()
+  })
+
+  it('says so on the reset page when password reset is off', async () => {
+    const calls = mockApi({ 'GET /auth/options': () => ({ password_reset: false }) })
+    renderApp('/forgot-password')
+    expect(await screen.findByRole('heading', { name: 'Password reset isn’t available' })).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
 
   it('sets a new password from the link and signs in', async () => {

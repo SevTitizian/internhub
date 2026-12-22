@@ -42,6 +42,11 @@ class Settings(BaseSettings):
                 return "postgresql+psycopg://" + url.removeprefix(prefix)
         return url
 
+    @property
+    def password_reset_enabled(self) -> bool:
+        """Reset links need a way to reach the user: an email provider, or in development the server log."""
+        return bool(self.resend_api_key) or self.environment == "development"
+
     @model_validator(mode="after")
     def database_for_production(self):
         if self.environment == "production" and self.database_url.startswith("sqlite"):

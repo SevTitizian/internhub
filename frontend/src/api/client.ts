@@ -107,6 +107,8 @@ export const api = {
   },
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   deleteAccount: (password: string) => request<void>('/auth/me', { method: 'DELETE', json: { password } }),
+  /** What this deployment supports; password reset needs an email provider. */
+  authOptions: () => request<{ password_reset: boolean }>('/auth/options'),
   forgotPassword: (email: string) =>
     request<{ detail: string }>('/auth/forgot-password', { method: 'POST', json: { email } }),
   resetPassword: (token: string, password: string) =>

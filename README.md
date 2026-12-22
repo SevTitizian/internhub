@@ -30,7 +30,7 @@ Search every open summer 2027 software engineering internship in the US, Canada 
 - **Search** (`backend/app/api/jobs.py`) uses Postgres full-text search: a generated `tsvector` column (title and company weighted above location) with a GIN index. Every word must match as a prefix, so `backe toronto` finds results while you're still typing, and results are ranked by `ts_rank_cd`. Only letters and digits reach the query, so user input can't inject tsquery operators. Filters cover country, company, source and salary. Local SQLite falls back to a substring match.
   - Measured with `EXPLAIN ANALYZE` on Neon (median of 9 runs), compared with the previous per-word `ILIKE` scan. On today's ~1,700 rows, multi-word queries run 6–9× faster (0.9 ms → 0.1 ms). On 200,000 rows they run about 11× faster (~110 ms → ~10 ms). A broad one-word query such as `software`, which matches a quarter of the table, gains only 1.4×, because Postgres rightly picks a full scan over the index.
 - **Accounts**: passwords are hashed with Argon2id. The session is a signed JWT in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production), so page scripts can't read it. Cookie-authenticated writes also need an `X-Requested-With` header, which a cross-site form can't send. API clients can still use a Bearer token (the OAuth2 "Authorize" button in `/docs` works). Unknown emails take as long to reject as wrong passwords, so login timing doesn't reveal who has an account.
-- **Password reset**: an emailed one-time link valid for 30 minutes. Only a SHA-256 hash of the token is stored. The response is the same whether or not the email has an account, and requests are rate-limited. Resetting the password signs out every other session, through a session version stored in each token.
+- **Password reset**: an emailed one-time link valid for 30 minutes. Only a SHA-256 hash of the token is stored. The response is the same whether or not the email has an account, and requests are rate-limited. Resetting the password signs out every other session, through a session version stored in each token. Reset only switches on when an email provider is configured. Otherwise the app hides it rather than promise an email that never arrives (the live site runs without one).
 - **Account deletion** needs the password and removes the user's applications and history with them.
 - **Frontend** (`frontend/`): React and TypeScript. The jobs search keeps its filters in the URL, so a search can be bookmarked or shared. On the drag-and-drop board, moves show at once and roll back if the server refuses them. Every action also works from the keyboard, through the card's detail panel.
 - **Stats**: applications per week, response rate, the median wait for a first reply, and how far applications get (applied → OA or interview → interviewed → offer). They are computed from the status history, so an application that was later rejected still counts as having had its interview. Every chart has a table view, keyboard-reachable tooltips and screen-reader labels.
@@ -88,9 +88,9 @@ Example: `GET /api/jobs?q=backend&country=CA&country=US&page_size=10`
 ## Tests
 
 ```bash
-make test                  # backend: 112 tests: parsers, pipeline (mocked HTTP), search, auth, sessions, password reset, tracker, stats, production config
+make test                  # backend: 114 tests: parsers, pipeline (mocked HTTP), search, auth, sessions, password reset, tracker, stats, production config
 make lint
-cd frontend && npm test    # frontend: 41 tests: API client, search, login, password reset, account, board, stats
+cd frontend && npm test    # frontend: 43 tests: API client, search, login, password reset, account, board, stats
 make e2e                   # 5 Playwright tests in a real browser (see below)
 ```
 
@@ -109,7 +109,7 @@ The app ships as one Docker image ([`Dockerfile`](Dockerfile)). It builds the Re
 - **Database:** Neon serverless Postgres. Connections are checked before use, because Neon closes them when it scales to zero.
 - **Ingestion:** a scheduled GitHub Actions workflow ([`ingest.yml`](.github/workflows/ingest.yml)) runs every 6 hours and writes straight to the database. A run fails if it keeps no postings, so a broken source shows up as a failed run.
 - **Production settings:** the server won't start without a `SECRET_KEY` of at least 32 characters. Login, sign-up and password reset are rate-limited per IP and per account, and responses include HSTS and other security headers.
-- **Email:** reset links go out through [Resend](https://resend.com). Set `RESEND_API_KEY`, `EMAIL_FROM` (an address on a domain verified with Resend) and `PUBLIC_URL` (the site's URL, used in the link). Without a key, development prints the link to the server log.
+- **Email (optional):** to turn on password reset, set `RESEND_API_KEY`, `EMAIL_FROM` (an address on a domain verified with [Resend](https://resend.com)) and `PUBLIC_URL` (the site's URL, used in the link). Without a key, development prints reset links to the server log, and production turns reset off.
 - **Keep-alive:** Render's free plan sleeps after 15 idle minutes, and the next visitor then waits about a minute. A scheduled workflow ([`keepalive.yml`](.github/workflows/keepalive.yml)) pings `/api/health` every 10 minutes. One always-on service fits in the free 750 hours a month.
 
 Rate limits are kept in memory, which is right for the single instance this runs on. Running several instances would need a shared store such as Redis.

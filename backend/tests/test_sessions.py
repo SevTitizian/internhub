@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from app.api import auth as auth_api
+from app.config import settings
 from app.models import Application, PasswordResetToken, User
 from app.security import SESSION_COOKIE
 
@@ -147,3 +148,21 @@ def test_forgot_password_is_rate_limited_per_address(client, outbox):
         assert client.post("/api/auth/forgot-password", json={"email": "ada@example.com"}).status_code == 202
     assert client.post("/api/auth/forgot-password", json={"email": "ada@example.com"}).status_code == 429
     assert len(outbox) == 3
+
+
+def test_password_reset_is_offered_in_development(client):
+    assert client.get("/api/auth/options").json() == {"password_reset": True}
+
+
+def test_password_reset_is_off_without_an_email_provider(client, outbox, monkeypatch):
+    """In production with no email provider a reset link could never arrive, so the app doesn't offer one."""
+    monkeypatch.setattr(settings, "environment", "production")
+    monkeypatch.setattr(settings, "resend_api_key", "")
+    register(client)
+    assert client.get("/api/auth/options").json() == {"password_reset": False}
+    response = client.post("/api/auth/forgot-password", json={"email": "ada@example.com"}, headers=CSRF)
+    assert response.status_code == 503
+    assert outbox == []
+
+    monkeypatch.setattr(settings, "resend_api_key", "re_test")
+    assert client.get("/api/auth/options").json() == {"password_reset": True}

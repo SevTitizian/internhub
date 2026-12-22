@@ -109,10 +109,18 @@ def reset_link_base(request: Request) -> str:
     return "http://localhost:5173"
 
 
+@router.get("/options")
+def options() -> dict[str, bool]:
+    """Which account features this deployment supports, so the app only offers what works."""
+    return {"password_reset": settings.password_reset_enabled}
+
+
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
 def forgot_password(body: ForgotIn, db: DB, request: Request, background: BackgroundTasks) -> dict[str, str]:
     """Always answers the same way, whether or not the email has an account, so it can't be used to find
     out who is signed up. The email is sent after the response, which also keeps the timing the same."""
+    if not settings.password_reset_enabled:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Password reset isn't available on this site")
     email = body.email.lower()
     forgot_per_ip.check(client_ip(request))
     forgot_per_account.check(email)
