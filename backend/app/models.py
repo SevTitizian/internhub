@@ -147,6 +147,9 @@ class Application(Base):
     status: Mapped[Status] = mapped_column(STATUS_TYPE, default=Status.saved, index=True)
     notes: Mapped[str] = mapped_column(Text, default="")
     applied_on: Mapped[date | None] = mapped_column(Date)
+    # What's coming up, e.g. "OA due" or "Final interview", and when: shown on the board card.
+    next_step: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    next_step_on: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
@@ -155,6 +158,11 @@ class Application(Base):
     events: Mapped[list["StatusEvent"]] = relationship(
         back_populates="application", cascade="all, delete-orphan", order_by="StatusEvent.id"
     )
+
+    @property
+    def domain(self) -> str:
+        """The company's website, for its logo; only known for tracked postings."""
+        return self.job.domain if self.job else ""
 
 
 class StatusEvent(Base):

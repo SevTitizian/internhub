@@ -81,8 +81,8 @@ export function job(overrides: Partial<Job> = {}): Job {
 export function application(overrides: Partial<Application> = {}): Application {
   const id = nextId++
   return {
-    id, job_id: null, company: 'Acme', title: `Software Intern ${id}`, url: '', status: 'saved', notes: '',
-    applied_on: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
+    id, job_id: null, company: 'Acme', title: `Software Intern ${id}`, url: '', domain: '', status: 'saved', notes: '',
+    applied_on: null, next_step: '', next_step_on: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
     events: [{ from_status: null, to_status: 'saved', changed_at: '2026-12-01T00:00:00Z' }], ...overrides,
   }
 }

@@ -62,6 +62,7 @@ Text200 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, 
 Text300 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 Url = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
 Notes = Annotated[str, Field(max_length=10_000)]
+NextStep = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 
 
 class ApplicationCreate(BaseModel):
@@ -74,6 +75,8 @@ class ApplicationCreate(BaseModel):
     status: Status = Status.saved
     notes: Notes = ""
     applied_on: date | None = None
+    next_step: NextStep = ""
+    next_step_on: date | None = None
 
     @model_validator(mode="after")
     def job_or_details(self):
@@ -89,6 +92,8 @@ class ApplicationUpdate(BaseModel):
     status: Status | None = None
     notes: Notes | None = None
     applied_on: date | None = None
+    next_step: NextStep | None = None
+    next_step_on: date | None = None
 
 
 class StatusEventOut(BaseModel):
@@ -107,9 +112,12 @@ class ApplicationOut(BaseModel):
     company: str
     title: str
     url: str
+    domain: str
     status: Status
     notes: str
     applied_on: date | None
+    next_step: str
+    next_step_on: date | None
     created_at: datetime
     updated_at: datetime
     events: list[StatusEventOut]

@@ -69,9 +69,12 @@ export interface Application {
   company: string
   title: string
   url: string
+  domain: string
   status: Status
   notes: string
   applied_on: string | null
+  next_step: string
+  next_step_on: string | null
   created_at: string
   updated_at: string
   events: StatusEvent[]
@@ -86,7 +89,9 @@ export interface ApplicationCreate {
   notes?: string
 }
 
-export type ApplicationUpdate = Partial<Pick<Application, 'company' | 'title' | 'url' | 'status' | 'notes' | 'applied_on'>>
+export type ApplicationUpdate = Partial<
+  Pick<Application, 'company' | 'title' | 'url' | 'status' | 'notes' | 'applied_on' | 'next_step' | 'next_step_on'>
+>
 
 export interface WeekCount {
   week_start: string // Monday, YYYY-MM-DD

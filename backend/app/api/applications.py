@@ -26,7 +26,7 @@ def set_status(app: Application, new: Status, now: datetime) -> None:
 
 
 def get_owned(db: DB, user: User, app_id: int) -> Application:
-    app = db.get(Application, app_id, options=[selectinload(Application.events)])
+    app = db.get(Application, app_id, options=[selectinload(Application.events), selectinload(Application.job)])
     # Someone else's application looks the same as a missing one, so ids can't be probed.
     if app is None or app.user_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
@@ -38,7 +38,7 @@ def list_applications(db: DB, user: CurrentUser, status: Status | None = None) -
     stmt = (
         select(Application)
         .where(Application.user_id == user.id)
-        .options(selectinload(Application.events))
+        .options(selectinload(Application.events), selectinload(Application.job))
         .order_by(Application.updated_at.desc(), Application.id.desc())
     )
     if status:
@@ -48,7 +48,14 @@ def list_applications(db: DB, user: CurrentUser, status: Status | None = None) -
 
 @router.post("", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)
 def create_application(body: ApplicationCreate, db: DB, user: CurrentUser) -> Application:
-    app = Application(user_id=user.id, notes=body.notes, applied_on=body.applied_on, status=body.status)
+    app = Application(
+        user_id=user.id,
+        notes=body.notes,
+        applied_on=body.applied_on,
+        status=body.status,
+        next_step=body.next_step,
+        next_step_on=body.next_step_on,
+    )
     if body.job_id is not None:
         job = db.get(Job, body.job_id)
         if job is None:
@@ -81,7 +88,7 @@ def update_application(app_id: int, body: ApplicationUpdate, db: DB, user: Curre
     changes = body.model_dump(exclude_unset=True)
     new_status = changes.pop("status", None)
     for key, value in changes.items():
-        if value is None and key != "applied_on":
+        if value is None and key not in ("applied_on", "next_step_on"):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{key} cannot be null")
         setattr(app, key, value)
     if new_status is not None:

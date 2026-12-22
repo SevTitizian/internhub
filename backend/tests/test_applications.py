@@ -122,3 +122,30 @@ def test_timestamps_are_utc_after_reload(client, auth, db):
     body = client.get(f"/api/applications/{app_id}", headers=headers).json()
     for stamp in [body["created_at"], body["updated_at"], body["events"][0]["changed_at"]]:
         assert datetime.fromisoformat(stamp).utcoffset().total_seconds() == 0, stamp
+
+
+def test_next_step_can_be_set_and_cleared(client, auth):
+    headers = auth()
+    created = client.post("/api/applications", json={"company": "Acme", "title": "Intern"}, headers=headers).json()
+    assert (created["next_step"], created["next_step_on"]) == ("", None)
+
+    url = f"/api/applications/{created['id']}"
+    updated = client.patch(url, json={"next_step": "  OA due ", "next_step_on": "2027-01-08"}, headers=headers).json()
+    assert (updated["next_step"], updated["next_step_on"]) == ("OA due", "2027-01-08")
+
+    cleared = client.patch(url, json={"next_step": "", "next_step_on": None}, headers=headers).json()
+    assert (cleared["next_step"], cleared["next_step_on"]) == ("", None)
+    assert client.patch(url, json={"next_step": None}, headers=headers).status_code == 422
+    assert client.patch(url, json={"next_step": "x" * 101}, headers=headers).status_code == 422
+
+
+def test_create_with_next_step_and_domain(client, auth, make_job):
+    headers = auth()
+    job = make_job(domain="stripe.com")
+    tracked = client.post(
+        "/api/applications", json={"job_id": job.id, "next_step": "OA", "next_step_on": "2027-01-02"}, headers=headers
+    ).json()
+    assert (tracked["domain"], tracked["next_step"], tracked["next_step_on"]) == ("stripe.com", "OA", "2027-01-02")
+    custom = client.post("/api/applications", json={"company": "Acme", "title": "Intern"}, headers=headers).json()
+    assert custom["domain"] == ""
+    assert {a["domain"] for a in client.get("/api/applications", headers=headers).json()} == {"stripe.com", ""}

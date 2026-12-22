@@ -12,6 +12,8 @@ export default function ApplicationPanel({ app, onClose }: { app: Application; o
   const [notes, setNotes] = useState(app.notes)
   const [url, setUrl] = useState(app.url)
   const [appliedOn, setAppliedOn] = useState(app.applied_on ?? '')
+  const [nextStep, setNextStep] = useState(app.next_step)
+  const [nextStepOn, setNextStepOn] = useState(app.next_step_on ?? '')
 
   // Follow the server's copy after a save or a status change (which can fill in the applied date),
   // resetting only the fields that changed there so other unsaved edits stay.
@@ -21,6 +23,8 @@ export default function ApplicationPanel({ app, onClose }: { app: Application; o
     if (app.notes !== synced.notes) setNotes(app.notes)
     if (app.url !== synced.url) setUrl(app.url)
     if (app.applied_on !== synced.applied_on) setAppliedOn(app.applied_on ?? '')
+    if (app.next_step !== synced.next_step) setNextStep(app.next_step)
+    if (app.next_step_on !== synced.next_step_on) setNextStepOn(app.next_step_on ?? '')
   }
 
   useEffect(() => {
@@ -33,6 +37,8 @@ export default function ApplicationPanel({ app, onClose }: { app: Application; o
   if (notes !== app.notes) changes.notes = notes
   if (url.trim() !== app.url) changes.url = url.trim()
   if ((appliedOn || null) !== app.applied_on) changes.applied_on = appliedOn || null
+  if (nextStep.trim() !== app.next_step) changes.next_step = nextStep.trim()
+  if ((nextStepOn || null) !== app.next_step_on) changes.next_step_on = nextStepOn || null
   const dirty = Object.keys(changes).length > 0
 
   function save(e: FormEvent) {
@@ -72,6 +78,44 @@ export default function ApplicationPanel({ app, onClose }: { app: Application; o
         </label>
 
         <form onSubmit={save} className="space-y-4">
+          <fieldset>
+            <legend className="text-sm font-medium">Next step</legend>
+            <div className="grid grid-cols-[minmax(0,1fr)_10.5rem] gap-2">
+              <input
+                value={nextStep}
+                onChange={(e) => setNextStep(e.target.value)}
+                maxLength={100}
+                placeholder="OA due, recruiter call, final round…"
+                aria-label="Next step"
+                list="next-step-ideas"
+                className={field}
+              />
+              <input
+                type="date"
+                value={nextStepOn}
+                onChange={(e) => setNextStepOn(e.target.value)}
+                aria-label="Next step date"
+                className={field}
+              />
+            </div>
+            <datalist id="next-step-ideas">
+              {['OA due', 'Recruiter call', 'Technical interview', 'Final round', 'Offer deadline', 'Follow up'].map((idea) => (
+                <option key={idea} value={idea} />
+              ))}
+            </datalist>
+            {(nextStep || nextStepOn) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNextStep('')
+                  setNextStepOn('')
+                }}
+                className="mt-1 text-xs text-slate-500 hover:text-slate-800"
+              >
+                Clear next step
+              </button>
+            )}
+          </fieldset>
           <label className="block text-sm font-medium">
             Applied on
             <input type="date" value={appliedOn} onChange={(e) => setAppliedOn(e.target.value)} className={field} />
@@ -86,7 +130,7 @@ export default function ApplicationPanel({ app, onClose }: { app: Application; o
               rows={6}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Recruiter, referral, OA deadline…"
+              placeholder="Recruiter, referral, questions they asked…"
               className={field}
             />
           </label>
