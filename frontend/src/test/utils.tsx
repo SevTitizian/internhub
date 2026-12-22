@@ -36,6 +36,9 @@ export function mockApi(routes: Record<string, Handler>) {
         const [m, p] = k.split(' ')
         return m === method && new RegExp(`^${p.replace(/:\w+/g, '[^/]+')}$`).test(path)
       })
+      if (!key && method === 'GET' && path === '/auth/me') {
+        return new Response(JSON.stringify({ detail: 'Not logged in' }), { status: 401 }) // logged out by default
+      }
       if (!key) return new Response(JSON.stringify({ detail: `no mock for ${method} ${path}` }), { status: 500 })
       const result = routes[key](call)
       const [status, data] = Array.isArray(result) && typeof result[0] === 'number' ? result : [200, result]
@@ -58,10 +61,6 @@ export function renderApp(route = '/') {
     </QueryClientProvider>,
   )
   return { user, queryClient, ...utils }
-}
-
-export function logIn() {
-  localStorage.setItem('internhub.token', 'test-token')
 }
 
 export const ME = { id: 1, email: 'ada@example.com', created_at: '2026-12-01T00:00:00Z' }

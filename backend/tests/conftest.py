@@ -86,6 +86,7 @@ def auth(client):
 
     def make(email: str = "ada@example.com") -> dict[str, str]:
         resp = client.post("/api/auth/register", json={"email": email, "password": "correct-horse"})
+        client.cookies.clear()  # these tests authenticate with the header; cookie sessions have their own tests
         return {"Authorization": f"Bearer {resp.json()['access_token']}"}
 
     return make

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { application, job, logIn, ME, mockApi, renderApp } from '../test/utils'
+import { application, job, ME, mockApi, renderApp } from '../test/utils'
 
 function page(items = [job({ company: 'Shopify', title: 'Backend Intern', salary: '$45/hr' })], total = items.length) {
   return { items, total, page: 1, page_size: 25 }
@@ -43,7 +43,6 @@ describe('JobsPage', () => {
   })
 
   it('tracks a job and shows its status afterwards', async () => {
-    logIn()
     const target = job({ company: 'Stripe', title: 'API Intern' })
     let tracked: ReturnType<typeof application>[] = []
     const calls = mockApi({

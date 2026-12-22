@@ -66,8 +66,24 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True)  # stored lowercased
     password_hash: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # Every session carries this number; bumping it (on a password reset) logs out every existing session.
+    session_version: Mapped[int] = mapped_column(default=0, server_default="0")
 
     applications: Mapped[list["Application"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    reset_tokens: Mapped[list["PasswordResetToken"]] = relationship(cascade="all, delete-orphan")
+
+
+class PasswordResetToken(Base):
+    """A one-time reset link. Only the SHA-256 of the token is stored, so a database leak can't be used to reset."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column()
+    used_at: Mapped[datetime | None] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class Status(enum.StrEnum):

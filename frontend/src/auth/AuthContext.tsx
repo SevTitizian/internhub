@@ -1,35 +1,71 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react'
 
-import { api, tokenStore } from '../api/client'
+import { api, onUnauthorized } from '../api/client'
+import type { User } from '../api/types'
 import { AuthContext, type AuthState } from './context'
+
+const ME = ['me']
+const PRIVATE = [['applications'], ['stats']]
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
-  const token = useSyncExternalStore(tokenStore.subscribe, tokenStore.get)
-  const me = useQuery({ queryKey: ['me', token], queryFn: api.me, enabled: !!token, retry: false })
+  // The session cookie is httpOnly, so asking the server is the only way to know who is logged in.
+  const me = useQuery({ queryKey: ME, queryFn: api.me, retry: false, staleTime: Infinity })
 
-  const login = useCallback(async (email: string, password: string) => {
-    tokenStore.set((await api.login(email, password)).access_token)
-  }, [])
-  const register = useCallback(async (email: string, password: string) => {
-    tokenStore.set((await api.register(email, password)).access_token)
-  }, [])
-  const logout = useCallback(() => {
-    tokenStore.clear()
-    queryClient.removeQueries({ queryKey: ['applications'] })
+  const signedOut = useCallback(() => {
+    queryClient.setQueryData<User | null>(ME, null)
+    PRIVATE.forEach((queryKey) => queryClient.removeQueries({ queryKey }))
   }, [queryClient])
+  useEffect(() => onUnauthorized(signedOut), [signedOut])
+
+  const signedIn = useCallback(() => queryClient.fetchQuery({ queryKey: ME, queryFn: api.me, staleTime: 0 }), [queryClient])
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      await api.login(email, password)
+      await signedIn()
+    },
+    [signedIn],
+  )
+  const register = useCallback(
+    async (email: string, password: string) => {
+      await api.register(email, password)
+      await signedIn()
+    },
+    [signedIn],
+  )
+  const resetPassword = useCallback(
+    async (token: string, password: string) => {
+      await api.resetPassword(token, password)
+      await signedIn()
+    },
+    [signedIn],
+  )
+  const logout = useCallback(async () => {
+    await api.logout().catch(() => undefined) // signed out locally either way
+    signedOut()
+  }, [signedOut])
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await api.deleteAccount(password)
+      signedOut()
+    },
+    [signedOut],
+  )
 
   const value = useMemo<AuthState>(
     () => ({
       user: me.data ?? null,
-      isLoggedIn: !!token,
-      isLoading: !!token && me.isPending,
+      isLoggedIn: !!me.data,
+      isLoading: me.isPending,
       login,
       register,
+      resetPassword,
       logout,
+      deleteAccount,
     }),
-    [token, me.data, me.isPending, login, register, logout],
+    [me.data, me.isPending, login, register, resetPassword, logout, deleteAccount],
   )
   return <AuthContext value={value}>{children}</AuthContext>
 }

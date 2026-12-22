@@ -3,59 +3,71 @@ import { describe, expect, it } from 'vitest'
 
 import { ME, mockApi, renderApp } from '../test/utils'
 
+/** A fake server with a session: /auth/me answers 401 until login or sign-up succeeds. */
+function sessionApi(extra: Parameters<typeof mockApi>[0] = {}) {
+  let loggedIn = false
+  const signIn = (status = 200) => () => {
+    loggedIn = true
+    return [status, { access_token: 'tok', token_type: 'bearer' }]
+  }
+  return mockApi({
+    'GET /auth/me': () => (loggedIn ? ME : [401, { detail: 'Not logged in' }]),
+    'POST /auth/login': signIn(),
+    'POST /auth/register': signIn(201),
+    'GET /applications': () => [],
+    ...extra,
+  })
+}
+
+async function fillLogin(user: ReturnType<typeof renderApp>['user'], password = 'correct-horse') {
+  await user.type(await screen.findByLabelText('Email'), 'ada@example.com')
+  await user.type(screen.getByLabelText(/^Password/), password)
+}
+
 describe('LoginPage', () => {
   it('sends logged-out users from the board to login, then back', async () => {
-    mockApi({
-      'POST /auth/login': () => ({ access_token: 'tok', token_type: 'bearer' }),
-      'GET /auth/me': () => ME,
-      'GET /applications': () => [],
-    })
+    sessionApi()
     const { user } = renderApp('/board')
-    await user.type(await screen.findByLabelText('Email'), 'ada@example.com')
-    await user.type(screen.getByLabelText('Password'), 'correct-horse')
+    await fillLogin(user)
     await user.click(screen.getByRole('button', { name: 'Log in' }))
-
     expect(await screen.findByRole('heading', { name: 'My applications' })).toBeInTheDocument()
-    expect(localStorage.getItem('internhub.token')).toBe('tok')
     expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
+    expect(localStorage.length).toBe(0) // nothing about the session is stored where scripts can read it
   })
 
   it('registers a new account', async () => {
-    const calls = mockApi({
-      'POST /auth/register': () => [201, { access_token: 'new', token_type: 'bearer' }],
-      'GET /auth/me': () => ME,
-      'GET /applications': () => [],
-    })
+    const calls = sessionApi()
     const { user } = renderApp('/login')
-    await user.click(screen.getByRole('tab', { name: 'Sign up' }))
-    await user.type(screen.getByLabelText('Email'), 'ada@example.com')
-    await user.type(screen.getByLabelText(/Password/), 'correct-horse')
+    await user.click(await screen.findByRole('tab', { name: 'Sign up' }))
+    await fillLogin(user)
     await user.click(screen.getByRole('button', { name: 'Create account' }))
-
     expect(await screen.findByRole('heading', { name: 'My applications' })).toBeInTheDocument()
     expect(calls.find((c) => c.path === '/auth/register')!.body).toEqual({ email: 'ada@example.com', password: 'correct-horse' })
   })
 
   it('shows the server error on a wrong password', async () => {
-    mockApi({ 'POST /auth/login': () => [401, { detail: 'Wrong email or password' }] })
+    sessionApi({ 'POST /auth/login': () => [401, { detail: 'Wrong email or password' }] })
     const { user } = renderApp('/login')
-    await user.type(screen.getByLabelText('Email'), 'ada@example.com')
-    await user.type(screen.getByLabelText('Password'), 'nope-nope')
+    await fillLogin(user, 'nope-nope')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password')
-    expect(localStorage.getItem('internhub.token')).toBeNull()
   })
 
   it('ignores off-site redirect targets', async () => {
-    mockApi({
-      'POST /auth/login': () => ({ access_token: 'tok', token_type: 'bearer' }),
-      'GET /auth/me': () => ME,
-      'GET /applications': () => [],
-    })
+    sessionApi()
     const { user } = renderApp('/login?next=//evil.example')
-    await user.type(screen.getByLabelText('Email'), 'ada@example.com')
-    await user.type(screen.getByLabelText('Password'), 'correct-horse')
+    await fillLogin(user)
     await user.click(screen.getByRole('button', { name: 'Log in' }))
     expect(await screen.findByRole('heading', { name: 'My applications' })).toBeInTheDocument()
+  })
+
+  it('logs out', async () => {
+    const calls = sessionApi({ 'POST /auth/logout': () => [204, null] })
+    const { user } = renderApp('/login')
+    await fillLogin(user)
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await user.click(await screen.findByRole('button', { name: 'Log out' }))
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
+    expect(calls.some((c) => c.path === '/auth/logout')).toBe(true)
   })
 })

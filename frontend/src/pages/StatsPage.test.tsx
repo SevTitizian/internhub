@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Stats } from '../api/types'
 import { lastMondays } from '../lib/format'
-import { logIn, ME, mockApi, renderApp } from '../test/utils'
+import { ME, mockApi, renderApp } from '../test/utils'
 
 const thisWeek = lastMondays(1)[0]
 
@@ -24,7 +24,6 @@ function stats(overrides: Partial<Stats> = {}): Stats {
 
 describe('StatsPage', () => {
   it('shows headline numbers', async () => {
-    logIn()
     mockApi({ 'GET /auth/me': () => ME, 'GET /stats': () => stats() })
     renderApp('/stats')
     expect(await screen.findByText('42%')).toBeInTheDocument() // 5 of 12 heard back
@@ -33,7 +32,6 @@ describe('StatsPage', () => {
   })
 
   it('labels each week and funnel stage for screen readers, and shows a tooltip on focus', async () => {
-    logIn()
     mockApi({ 'GET /auth/me': () => ME, 'GET /stats': () => stats() })
     renderApp('/stats')
     const column = await screen.findByRole('img', { name: /: 4 applications$/ })
@@ -45,7 +43,6 @@ describe('StatsPage', () => {
   })
 
   it('has the same numbers in a table view', async () => {
-    logIn()
     mockApi({ 'GET /auth/me': () => ME, 'GET /stats': () => stats() })
     const { user } = renderApp('/stats')
     await user.click(await screen.findByText('Show the data as tables'))
@@ -56,7 +53,6 @@ describe('StatsPage', () => {
   })
 
   it('explains the empty state', async () => {
-    logIn()
     mockApi({
       'GET /auth/me': () => ME,
       'GET /stats': () => stats({ tracked: 2, applied: 0, responded: 0, response_rate: null, median_days_to_response: null, weekly: [] }),

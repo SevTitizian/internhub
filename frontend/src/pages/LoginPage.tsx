@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth/useAuth'
 
@@ -71,6 +71,11 @@ export default function LoginPage() {
             className={input}
           />
           {mode === 'register' && <span className="mt-1 block text-xs font-normal text-slate-500">At least 8 characters.</span>}
+          {mode === 'login' && (
+            <Link to="/forgot-password" className="mt-1 block text-xs font-normal text-indigo-600 hover:underline">
+              Forgot your password?
+            </Link>
+          )}
         </label>
         {error && (
           <p role="alert" className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">

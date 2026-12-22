@@ -8,7 +8,9 @@ export interface AuthState {
   isLoading: boolean
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string) => Promise<void>
-  logout: () => void
+  resetPassword: (token: string, password: string) => Promise<void>
+  logout: () => Promise<void>
+  deleteAccount: (password: string) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

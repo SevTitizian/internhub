@@ -50,4 +50,7 @@ def client_ip(request: Request) -> str:
 login_per_account = RateLimiter(limit=10, window_seconds=15 * 60)
 login_per_ip = RateLimiter(limit=50, window_seconds=15 * 60)
 register_per_ip = RateLimiter(limit=10, window_seconds=60 * 60)
-ALL = (login_per_account, login_per_ip, register_per_ip)
+# Reset emails: few per address (so nobody can flood someone's inbox), more per IP.
+forgot_per_account = RateLimiter(limit=3, window_seconds=60 * 60)
+forgot_per_ip = RateLimiter(limit=10, window_seconds=60 * 60)
+ALL = (login_per_account, login_per_ip, register_per_ip, forgot_per_account, forgot_per_ip)

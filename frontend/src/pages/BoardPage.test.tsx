@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Application, ApplicationUpdate } from '../api/types'
 import { localToday } from '../lib/format'
-import { application, logIn, ME, mockApi, renderApp } from '../test/utils'
+import { application, ME, mockApi, renderApp } from '../test/utils'
 
 function boardApi(apps: Application[], patch?: (id: number, changes: ApplicationUpdate) => [number, unknown] | unknown) {
   return mockApi({
@@ -22,7 +22,6 @@ function boardApi(apps: Application[], patch?: (id: number, changes: Application
 
 describe('BoardPage', () => {
   it('puts each application in its status column', async () => {
-    logIn()
     boardApi([
       application({ company: 'Stripe', title: 'API Intern', status: 'applied' }),
       application({ company: 'Figma', title: 'Design Eng Intern', status: 'interview' }),
@@ -35,7 +34,6 @@ describe('BoardPage', () => {
   })
 
   it('moves a card when its status changes, filling in a local applied date', async () => {
-    logIn()
     const app = application({ company: 'Stripe', title: 'API Intern' })
     const calls = boardApi([app])
     const { user } = renderApp('/board')
@@ -52,7 +50,6 @@ describe('BoardPage', () => {
   })
 
   it('moves the card back if the server refuses', async () => {
-    logIn()
     boardApi([application({ company: 'Stripe', title: 'API Intern' })], () => [500, { detail: 'Database is down' }])
     const { user } = renderApp('/board')
 
@@ -65,7 +62,6 @@ describe('BoardPage', () => {
   })
 
   it('saves notes', async () => {
-    logIn()
     const calls = boardApi([application({ company: 'Stripe', title: 'API Intern' })])
     const { user } = renderApp('/board')
     await user.click(await screen.findByRole('button', { name: /API Intern at Stripe/ }))
@@ -78,7 +74,6 @@ describe('BoardPage', () => {
   })
 
   it('adds an application found elsewhere', async () => {
-    logIn()
     const calls = boardApi([])
     const { user } = renderApp('/board')
     await user.type(await screen.findByLabelText('Company'), 'Tiny Startup')

@@ -1,14 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { mockApi } from '../test/utils'
-import { api, ApiError, jobsSearchParams, tokenStore } from './client'
+import { api, jobsSearchParams, onUnauthorized } from './client'
 
 describe('api client', () => {
-  it('sends the token as a bearer header', async () => {
-    const calls = mockApi({ 'GET /auth/me': () => ({ id: 1 }) })
-    tokenStore.set('abc')
-    await api.me()
-    expect(calls[0].headers.get('Authorization')).toBe('Bearer abc')
+  it('marks every request so the server accepts cookie-authenticated changes', async () => {
+    const calls = mockApi({ 'POST /applications': () => [201, {}] })
+    await api.createApplication({ company: 'A', title: 'B' })
+    expect(calls[0].headers.get('X-Requested-With')).toBe('InternHub')
+    expect(calls[0].headers.get('Authorization')).toBeNull() // the session is the httpOnly cookie
   })
 
   it('sends login as an OAuth2 form', async () => {
@@ -24,13 +24,22 @@ describe('api client', () => {
     await expect(api.createApplication({})).rejects.toThrow('company: give job_id, or company and title')
   })
 
-  it('logs out when the token is rejected', async () => {
-    mockApi({ 'GET /applications': () => [401, { detail: 'Invalid or expired token' }] })
-    tokenStore.set('expired')
-    const err = await api.listApplications().catch((e: unknown) => e)
-    expect(err).toBeInstanceOf(ApiError)
-    expect((err as ApiError).status).toBe(401)
-    expect(tokenStore.get()).toBeNull()
+  it('reports a lost session, but not a failed login', async () => {
+    const listener = vi.fn()
+    const stop = onUnauthorized(listener)
+    mockApi({
+      'GET /applications': () => [401, { detail: 'Not logged in' }],
+      'POST /auth/login': () => [401, { detail: 'Wrong email or password' }],
+    })
+    await expect(api.listApplications()).rejects.toThrow('Not logged in')
+    await expect(api.login('a@b.c', 'x')).rejects.toThrow('Wrong email or password')
+    expect(listener).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('treats a 401 from /auth/me as logged out', async () => {
+    mockApi({})
+    expect(await api.me()).toBeNull()
   })
 
   it('builds job search params, repeating country', () => {

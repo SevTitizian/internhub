@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     secret_key: str = ""
     access_token_minutes: int = 60 * 24 * 7
 
+    # Password-reset emails. Without a Resend key, development prints the link to the server log;
+    # production logs only that email isn't set up (a reset link in the logs would be a way in).
+    resend_api_key: str = ""
+    email_from: str = "InternHub <onboarding@resend.dev>"
+    # Where reset links point. Production defaults to the site's own address; development to the Vite server.
+    public_url: str | None = None
+    password_reset_minutes: int = 30
+
     # The built frontend (frontend/dist). When set, the API also serves the app, on the same origin.
     static_dir: str | None = None
 

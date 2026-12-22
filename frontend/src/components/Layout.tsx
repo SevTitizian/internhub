@@ -40,8 +40,11 @@ export default function Layout() {
           <div className="ml-auto flex items-center gap-3 text-sm">
             {isLoggedIn ? (
               <>
-                <span className="hidden text-slate-500 sm:inline">{user?.email}</span>
-                <button onClick={logout} className="whitespace-nowrap rounded-md px-2 py-1.5 text-slate-600 hover:bg-slate-100 sm:px-3">
+                <NavLink to="/account" className="text-slate-500 hover:text-slate-900">
+                  <span className="sm:hidden">Account</span>
+                  <span className="hidden sm:inline">{user?.email}</span>
+                </NavLink>
+                <button onClick={() => void logout()} className="whitespace-nowrap rounded-md px-2 py-1.5 text-slate-600 hover:bg-slate-100 sm:px-3">
                   Log out
                 </button>
               </>

@@ -10,25 +10,15 @@ import type {
   User,
 } from './types'
 
-// ---------- token storage ----------
+// ---------- session ----------
 
-const TOKEN_KEY = 'internhub.token'
-const listeners = new Set<() => void>()
+// The session lives in an httpOnly cookie the page can't read. This only tells the app when the
+// server says the session is gone (expired, or logged out elsewhere).
+const unauthorizedListeners = new Set<() => void>()
 
-export const tokenStore = {
-  get: (): string | null => localStorage.getItem(TOKEN_KEY),
-  set(token: string) {
-    localStorage.setItem(TOKEN_KEY, token)
-    listeners.forEach((l) => l())
-  },
-  clear() {
-    localStorage.removeItem(TOKEN_KEY)
-    listeners.forEach((l) => l())
-  },
-  subscribe(listener: () => void) {
-    listeners.add(listener)
-    return () => listeners.delete(listener)
-  },
+export function onUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener)
+  return () => unauthorizedListeners.delete(listener)
 }
 
 // ---------- requests ----------
@@ -70,8 +60,8 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
 
 export async function request<T>(path: string, { json, form, ...init }: RequestOptions = {}): Promise<T> {
   const headers = new Headers(init.headers)
-  const token = tokenStore.get()
-  if (token) headers.set('Authorization', `Bearer ${token}`)
+  // The server refuses cookie-authenticated changes without this header, which other sites can't send.
+  headers.set('X-Requested-With', 'InternHub')
   let body: BodyInit | undefined
   if (json !== undefined) {
     headers.set('Content-Type', 'application/json')
@@ -81,7 +71,7 @@ export async function request<T>(path: string, { json, form, ...init }: RequestO
   }
 
   const res = await fetch(`/api${path}`, { ...init, headers, body })
-  if (res.status === 401 && token) tokenStore.clear() // expired or revoked: log out everywhere
+  if (res.status === 401 && path !== '/auth/login') unauthorizedListeners.forEach((l) => l())
   if (!res.ok) throw new ApiError(res.status, await errorMessage(res))
   return (res.status === 204 ? undefined : await res.json()) as T
 }
@@ -106,7 +96,21 @@ export const api = {
     request<Token>('/auth/register', { method: 'POST', json: { email, password } }),
   login: (email: string, password: string) =>
     request<Token>('/auth/login', { method: 'POST', form: { username: email, password } }),
-  me: () => request<User>('/auth/me'),
+  /** The signed-in user, or null when not logged in. */
+  me: async (): Promise<User | null> => {
+    try {
+      return await request<User>('/auth/me')
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return null
+      throw err
+    }
+  },
+  logout: () => request<void>('/auth/logout', { method: 'POST' }),
+  deleteAccount: (password: string) => request<void>('/auth/me', { method: 'DELETE', json: { password } }),
+  forgotPassword: (email: string) =>
+    request<{ detail: string }>('/auth/forgot-password', { method: 'POST', json: { email } }),
+  resetPassword: (token: string, password: string) =>
+    request<Token>('/auth/reset-password', { method: 'POST', json: { token, password } }),
 
   listApplications: (status?: Status) =>
     request<Application[]>(`/applications${status ? `?status=${status}` : ''}`),

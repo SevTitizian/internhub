@@ -49,6 +49,7 @@ def test_login(client):
 
 def test_me_rejects_missing_bad_and_expired_tokens(client):
     register(client)
+    client.cookies.clear()
     assert client.get("/api/auth/me").status_code == 401
     assert client.get("/api/auth/me", headers={"Authorization": "Bearer garbage"}).status_code == 401
     expired = create_access_token(1, now=datetime.now(UTC) - timedelta(days=30))
@@ -59,6 +60,7 @@ def test_token_signed_with_another_key_is_rejected(client):
     import jwt
 
     register(client)
+    client.cookies.clear()
     forged = jwt.encode(
         {"sub": "1", "exp": datetime.now(UTC) + timedelta(hours=1)},
         "a-different-key-that-is-long-enough-for-hs256",
