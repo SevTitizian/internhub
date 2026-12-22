@@ -1,6 +1,8 @@
 import logging
 import secrets
+from typing import Literal
 
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 log = logging.getLogger(__name__)
@@ -9,18 +11,39 @@ log = logging.getLogger(__name__)
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # SQLite keeps local setup to zero steps; production and CI use Postgres
-    # (postgresql+psycopg://user:pass@host/db).
+    environment: Literal["development", "production"] = "development"
+
+    # SQLite keeps local setup to zero steps; production and CI use Postgres. Hosted providers hand out
+    # postgres:// or postgresql:// URLs, which are rewritten to use the psycopg 3 driver.
     database_url: str = "sqlite:///./internhub.db"
     cors_origins: list[str] = ["http://localhost:5173"]
 
-    # Signs login tokens. Set it in production; without it a random key is made at startup,
+    # Signs login tokens. Required in production; in development a random key is made at startup,
     # so tokens stop working whenever the server restarts.
     secret_key: str = ""
     access_token_minutes: int = 60 * 24 * 7
 
+    # The built frontend (frontend/dist). When set, the API also serves the app, on the same origin.
+    static_dir: str | None = None
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg(cls, url: str) -> str:
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url.removeprefix(prefix)
+        return url
+
+    @model_validator(mode="after")
+    def secret_key_for_production(self):
+        if not self.secret_key:
+            if self.environment == "production":
+                raise ValueError("SECRET_KEY must be set in production")
+            log.warning("SECRET_KEY is not set; using a random key, so login tokens reset on restart")
+            self.secret_key = secrets.token_urlsafe(32)
+        elif self.environment == "production" and len(self.secret_key) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters")
+        return self
+
 
 settings = Settings()
-if not settings.secret_key:
-    log.warning("SECRET_KEY is not set; using a random key, so login tokens reset on restart")
-    settings.secret_key = secrets.token_urlsafe(32)

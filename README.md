@@ -44,11 +44,11 @@ make dev        # API at http://localhost:8000, interactive docs at /docs
 cd frontend && npm install && npm run dev   # app at http://localhost:5173 (forwards /api to the API)
 ```
 
-Or with Docker and Postgres:
+Or run the production image against Postgres:
 
 ```bash
-docker compose up --build
-docker compose exec api python -m app.ingest
+docker compose up --build                     # http://localhost:8000
+docker compose exec app python -m app.ingest
 ```
 
 ## API
@@ -79,6 +79,17 @@ cd frontend && npm test    # frontend: 22 tests: API client, search, login, boar
 
 On every push and pull request, CI runs the backend lint, a migration up/down check and the test suite against a real Postgres service. It also runs the frontend lint, typecheck, tests and production build.
 
+## Deployment
+
+The app ships as one Docker image ([`Dockerfile`](Dockerfile)). It builds the React app, then FastAPI serves it alongside the API on the same origin, so there's no CORS setup. That also keeps the content security policy tight: only the app's own scripts, styles and API calls are allowed.
+
+- **Web:** a Render free web service, from [`render.yaml`](render.yaml). Database migrations run on every deploy before the server starts.
+- **Database:** Neon serverless Postgres. Connections are checked before use, because Neon closes them when it scales to zero.
+- **Ingestion:** a scheduled GitHub Actions workflow ([`ingest.yml`](.github/workflows/ingest.yml)) runs every 6 hours and writes straight to the database. A run fails if it keeps no postings, so a broken source shows up as a failed run.
+- **Production settings:** the server won't start without a `SECRET_KEY` of at least 32 characters. Login and sign-up are rate-limited per IP and per account, and responses include HSTS and other security headers.
+
+Free-tier note: Render's free web service sleeps after 15 minutes without traffic, so the first request after that takes about a minute.
+
 ## Roadmap
 
 - [x] Ingestion pipeline with dedupe, upsert and closing
@@ -86,5 +97,6 @@ On every push and pull request, CI runs the backend lint, a migration up/down ch
 - [x] User accounts (Argon2 + JWT)
 - [x] Application tracker API: Saved → Applied → OA → Interview → Offer / Rejected, with notes and status history
 - [x] React + TypeScript frontend: search, login, drag-and-drop board
-- [ ] Scheduled ingestion and deployment
+- [x] Production setup: single image, scheduled ingestion, rate limiting, security headers
+- [ ] Live deployment
 - [ ] Stats: applications per week, response rate by stage

@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app import ratelimit
 from app.db import get_db, make_engine
 from app.main import app
 from app.models import Base, Job
@@ -15,6 +16,12 @@ from app.models import Base, Job
 FIXTURES = Path(__file__).parent / "fixtures"
 # CI sets TEST_DATABASE_URL to a Postgres service so the suite also runs against the production database.
 TEST_DB_URL = os.environ.get("TEST_DATABASE_URL", "sqlite://")
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits():
+    for limiter in ratelimit.ALL:
+        limiter.reset()
 
 
 def load_fixture(name: str):

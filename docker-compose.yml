@@ -1,3 +1,4 @@
+# Runs the production image against a local Postgres: docker compose up --build, then open localhost:8000.
 services:
   db:
     image: postgres:16
@@ -12,10 +13,11 @@ services:
       interval: 2s
       retries: 15
 
-  api:
-    build: ./backend
+  app:
+    build: .
     environment:
-      DATABASE_URL: postgresql+psycopg://internhub:internhub@db:5432/internhub
+      DATABASE_URL: postgresql://internhub:internhub@db:5432/internhub
+      SECRET_KEY: local-compose-secret-key-not-for-production
     ports: ["8000:8000"]
     depends_on:
       db: { condition: service_healthy }

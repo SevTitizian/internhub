@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: install test lint format migrate ingest dev
+.PHONY: install test lint format migrate ingest dev prod-local
 
 install:
 	cd backend && python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
@@ -22,3 +22,8 @@ ingest:
 
 dev:
 	cd backend && .venv/bin/uvicorn app.main:app --reload
+
+# Build the frontend and serve it from the API, the way production does.
+prod-local:
+	cd frontend && npm run build
+	cd backend && STATIC_DIR=../frontend/dist .venv/bin/uvicorn app.main:app --port 8000

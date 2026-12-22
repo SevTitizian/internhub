@@ -1,6 +1,7 @@
 """Run one ingestion pass:  python -m app.ingest"""
 
 import logging
+import sys
 import time
 
 from app.db import SessionLocal
@@ -22,3 +23,6 @@ logging.info(
     r.failed_sources or "none",
     time.perf_counter() - start,
 )
+
+if r.kept == 0:
+    sys.exit("No postings kept; every source may be failing")  # fail the scheduled run so it gets noticed

@@ -11,6 +11,10 @@ from app.config import settings
 def make_engine(url: str, **kwargs):
     if url.startswith("sqlite"):
         kwargs.setdefault("connect_args", {"check_same_thread": False})
+    else:
+        # Serverless Postgres (Neon) closes idle connections when it scales to zero; check before use.
+        kwargs.setdefault("pool_pre_ping", True)
+        kwargs.setdefault("pool_recycle", 300)
     return create_engine(url, **kwargs)
 
 
