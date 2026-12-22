@@ -1,0 +1,12 @@
+[
+  {"id": "s1", "title": "Software Engineering Intern", "company_name": "Shopify", "url": "https://shopify.com/careers/1",
+   "locations": ["Ottawa, ON", "New York, NY"], "terms": ["Summer 2027"], "active": true, "is_visible": true,
+   "category": "Software", "date_posted": 1788100000, "degrees": ["Bachelor's"], "sponsorship": "Offers Sponsorship"},
+  {"id": "s2", "title": "Software Engineering Intern, Summer 2027", "company_name": "Stripe",
+   "url": "https://boards.greenhouse.io/stripe/jobs/101", "locations": ["Toronto, ON"], "terms": ["Summer 2027"],
+   "active": true, "category": "Software", "date_posted": 1788100000},
+  {"id": "s3", "title": "Marketing Intern", "company_name": "Shopify", "url": "https://shopify.com/careers/3",
+   "locations": ["Ottawa, ON"], "terms": ["Summer 2027"], "active": true, "category": "Marketing"},
+  {"id": "s4", "title": "Software Intern", "company_name": "Old Co", "url": "https://old.example/4",
+   "locations": ["Austin, TX"], "terms": ["Summer 2026"], "active": true, "category": "Software"}
+]

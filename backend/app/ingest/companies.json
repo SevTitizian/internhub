@@ -1,0 +1,27 @@
+{
+ "greenhouse": {
+  "stripe":"stripe.com","airbnb":"airbnb.com","databricks":"databricks.com","figma":"figma.com","robinhood":"robinhood.com",
+  "coinbase":"coinbase.com","instacart":"instacart.com","pinterest":"pinterest.com","reddit":"reddit.com","lyft":"lyft.com",
+  "dropbox":"dropbox.com","cloudflare":"cloudflare.com","datadog":"datadoghq.com","mongodb":"mongodb.com","twilio":"twilio.com",
+  "okta":"okta.com","asana":"asana.com","anthropic":"anthropic.com","scaleai":"scale.com","duolingo":"duolingo.com",
+  "discord":"discord.com","affirm":"affirm.com","brex":"brex.com","gitlab":"gitlab.com","elastic":"elastic.co",
+  "samsara":"samsara.com","toast":"toasttab.com","roblox":"roblox.com","riotgames":"riotgames.com","epicgames":"epicgames.com",
+  "squarespace":"squarespace.com","flexport":"flexport.com","carta":"carta.com","chime":"chime.com","gusto":"gusto.com",
+  "vercel":"vercel.com","airtable":"airtable.com","zscaler":"zscaler.com","cockroachlabs":"cockroachlabs.com","fivetran":"fivetran.com",
+  "waymo":"waymo.com","nuro":"nuro.ai","applovin":"applovin.com","verkada":"verkada.com","appian":"appian.com",
+  "jumptrading":"jumptrading.com","imc":"imc.com","point72":"point72.com","janestreet":"janestreet.com","drweng":"drw.com",
+  "optiver":"optiver.com","akunacapital":"akunacapital.com","oldmissioncapital":"oldmissioncapital.com","virtu":"virtu.com",
+  "flowtraders":"flowtraders.com","spacex":"spacex.com","relativity":"relativity.com","webflow":"webflow.com","mixpanel":"mixpanel.com",
+  "intercom":"intercom.com"
+ },
+ "lever": {
+  "palantir":"palantir.com","spotify":"spotify.com","neon":"neon.com","wealthfront":"wealthfront.com","coupa":"coupa.com",
+  "kraken":"kraken.com","ro":"ro.co","zoox":"zoox.com"
+ },
+ "ashby": {
+  "ramp":"ramp.com","openai":"openai.com","notion":"notion.so","linear":"linear.app","vercel":"vercel.com","ashby":"ashbyhq.com",
+  "cursor":"cursor.com","perplexity":"perplexity.ai","replit":"replit.com","snowflake":"snowflake.com","cohere":"cohere.com",
+  "deel":"deel.com","mercury":"mercury.com","supabase":"supabase.com","modal":"modal.com","harvey":"harvey.ai","runway":"runwayml.com",
+  "posthog":"posthog.com"
+ }
+}

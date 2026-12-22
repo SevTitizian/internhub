@@ -1,0 +1,7 @@
+[
+  {"id": "abc", "text": "Backend Developer Intern - Summer 2027", "hostedUrl": "https://jobs.lever.co/acme/abc",
+   "createdAt": 1788000000000, "country": "US",
+   "categories": {"location": "Remote", "allLocations": ["Remote"]},
+   "descriptionPlain": "A summer 2027 internship. Master's or PhD students only.",
+   "salaryRange": {"min": 8000, "max": 9000, "currency": "USD", "interval": "per-month-salary"}}
+]
