@@ -2,13 +2,17 @@
 
 Search every open summer 2027 software engineering internship in the US, Canada and the UK in one place, and track your applications from saved to offer.
 
-> **Status:** in progress. The ingestion pipeline, jobs API, accounts and application tracker API work; the React frontend is next. See [Roadmap](#roadmap).
+> **Status:** in progress. Search, accounts and the application board work end to end; deployment and stats are next. See [Roadmap](#roadmap).
+
+![Jobs search, filtered to Canada](docs/jobs.png)
+
+![Application board](docs/board.png)
 
 ## How it works
 
 ```
  Greenhouse ─┐
- Lever ──────┼─► ingestion worker ──► PostgreSQL ──► FastAPI REST API ──► React app (planned)
+ Lever ──────┼─► ingestion worker ──► PostgreSQL ──► FastAPI REST API ──► React app
  Ashby ──────┤   fetch · filter ·
  SimplifyJobs┘   dedupe · upsert
 ```
@@ -17,11 +21,16 @@ Search every open summer 2027 software engineering internship in the US, Canada 
 - **Parsers are pure functions**, kept apart from the HTTP calls, so they are unit-tested against saved API payloads.
 - **API** (`backend/app/api/`) gives paginated search across title, company and location, with filters for country, company, source and salary.
 - **Accounts**: passwords are hashed with Argon2id, and login returns a signed JWT (OAuth2 password flow, so the "Authorize" button in `/docs` works). Unknown emails take as long to reject as wrong passwords, so login timing doesn't reveal who has an account.
+- **Frontend** (`frontend/`): React and TypeScript. The jobs search keeps its filters in the URL, so a search can be bookmarked or shared. On the drag-and-drop board, moves show at once and roll back if the server refuses them. Every action also works from the keyboard, through the card's detail panel.
 - **Application tracker**: users track ingested postings or jobs found elsewhere. Every status change is stored as an event, which is what the stats page will measure response rates from. One user's applications are invisible to another: they return 404, not 403.
 
 ## Stack
 
-FastAPI · SQLAlchemy 2 · Alembic · JWT (PyJWT) · Argon2 · PostgreSQL (SQLite for zero-setup local dev) · httpx · pytest · Ruff · Docker · GitHub Actions
+**Backend:** FastAPI · SQLAlchemy 2 · Alembic · JWT (PyJWT) · Argon2 · PostgreSQL (SQLite for zero-setup local dev) · httpx · pytest · Ruff
+
+**Frontend:** React 19 · TypeScript · Vite · Tailwind CSS · TanStack Query · React Router · dnd-kit · Vitest · Testing Library
+
+**Infra:** Docker · GitHub Actions
 
 ## Run it locally
 
@@ -31,6 +40,8 @@ make migrate    # creates the database (SQLite by default; set DATABASE_URL for 
                 # set SECRET_KEY in backend/.env, or login tokens reset when the server restarts
 make ingest     # fetches postings
 make dev        # API at http://localhost:8000, interactive docs at /docs
+
+cd frontend && npm install && npm run dev   # app at http://localhost:5173 (forwards /api to the API)
 ```
 
 Or with Docker and Postgres:
@@ -61,11 +72,12 @@ Example: `GET /api/jobs?q=backend&country=CA&country=US&page_size=10`
 ## Tests
 
 ```bash
-make test   # 56 tests: parsers, pipeline (with mocked HTTP), jobs API, auth, tracker
+make test                  # backend: 56 tests: parsers, pipeline (with mocked HTTP), jobs API, auth, tracker
 make lint
+cd frontend && npm test    # frontend: 22 tests: API client, search, login, board
 ```
 
-CI runs lint, a migration up/down check, and the full test suite against a real Postgres service on every push and pull request.
+On every push and pull request, CI runs the backend lint, a migration up/down check and the test suite against a real Postgres service. It also runs the frontend lint, typecheck, tests and production build.
 
 ## Roadmap
 
@@ -73,6 +85,6 @@ CI runs lint, a migration up/down check, and the full test suite against a real 
 - [x] Jobs search API, tests, CI, Docker
 - [x] User accounts (Argon2 + JWT)
 - [x] Application tracker API: Saved → Applied → OA → Interview → Offer / Rejected, with notes and status history
-- [ ] React + TypeScript frontend
+- [x] React + TypeScript frontend: search, login, drag-and-drop board
 - [ ] Scheduled ingestion and deployment
 - [ ] Stats: applications per week, response rate by stage
