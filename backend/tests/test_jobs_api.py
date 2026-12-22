@@ -1,5 +1,11 @@
 from datetime import UTC, datetime
 
+import pytest
+
+from tests.conftest import TEST_DB_URL
+
+postgres_only = pytest.mark.skipif(not TEST_DB_URL.startswith("postgres"), reason="full-text search is Postgres-only")
+
 
 def test_health(client):
     assert client.get("/api/health").json() == {"status": "ok"}
@@ -63,3 +69,44 @@ def test_get_job(client, make_job):
     job = make_job(title="Platform Intern")
     assert client.get(f"/api/jobs/{job.id}").json()["title"] == "Platform Intern"
     assert client.get("/api/jobs/99999").status_code == 404
+
+
+@postgres_only
+def test_full_text_search_matches_word_forms_and_prefixes(client, make_job):
+    hit = make_job(title="Software Engineering Intern", company="Stripe")
+    make_job(title="Marketing Intern", company="Stripe")
+    # stemming: "engineer" finds "Engineering"; prefixes: "softw" finds "Software"
+    assert [j["id"] for j in client.get("/api/jobs", params={"q": "engineer"}).json()["items"]] == [hit.id]
+    assert [j["id"] for j in client.get("/api/jobs", params={"q": "softw stri"}).json()["items"]] == [hit.id]
+
+
+@postgres_only
+def test_relevance_puts_title_matches_above_location_matches(client, make_job):
+    in_location = make_job(
+        title="Software Intern", location="Backend Street, Toronto", posted_at=datetime(2026, 12, 1, tzinfo=UTC)
+    )
+    in_title = make_job(title="Backend Intern", location="Toronto, ON", posted_at=datetime(2026, 1, 1, tzinfo=UTC))
+    items = client.get("/api/jobs", params={"q": "backend", "sort": "relevance"}).json()["items"]
+    assert [j["id"] for j in items] == [in_title.id, in_location.id]  # despite being older
+
+
+@postgres_only
+def test_search_input_cannot_inject_tsquery_syntax(client, make_job):
+    make_job(title="Software Intern")
+    for q in ["software & !", "soft:* | (", "'; drop table jobs; --", "!!!"]:
+        assert client.get("/api/jobs", params={"q": q}).status_code == 200
+
+
+def test_relevance_without_a_query_is_newest(client, make_job):
+    old = make_job(posted_at=datetime(2026, 1, 1, tzinfo=UTC))
+    new = make_job(posted_at=datetime(2026, 12, 1, tzinfo=UTC))
+    items = client.get("/api/jobs", params={"sort": "relevance"}).json()["items"]
+    assert [j["id"] for j in items] == [new.id, old.id]
+
+
+def test_prefix_tsquery():
+    from app.api.jobs import prefix_tsquery
+
+    assert prefix_tsquery("Backend  ENG") == "backend:* & eng:*"
+    assert prefix_tsquery("c++ & | ! :*") == "c:*"
+    assert prefix_tsquery("") == ""

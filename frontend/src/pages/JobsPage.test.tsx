@@ -1,11 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { application, job, ME, mockApi, renderApp } from '../test/utils'
+import { application, type Call, job, ME, mockApi, renderApp } from '../test/utils'
 
 function page(items = [job({ company: 'Shopify', title: 'Backend Intern', salary: '$45/hr' })], total = items.length) {
   return { items, total, page: 1, page_size: 25 }
 }
+
+/** The filters of the most recent jobs request (other calls, like /auth/me, are skipped). */
+const lastSearch = (calls: Call[]) => calls.filter((c) => c.path === '/jobs').at(-1)!.params
 
 describe('JobsPage', () => {
   it('lists jobs and asks logged-out users to log in to track', async () => {
@@ -32,6 +35,40 @@ describe('JobsPage', () => {
       expect(last.getAll('country')).toEqual(['CA'])
       expect(last.get('has_salary')).toBe('true')
     })
+  })
+
+  it('ranks searches by best match and goes back to newest when the search is cleared', async () => {
+    const calls = mockApi({ 'GET /jobs': () => page() })
+    const { user } = renderApp('/')
+    await screen.findByText('Backend Intern')
+    const sort = screen.getByLabelText('Sort')
+    expect(sort).toHaveValue('newest')
+    expect(within(sort).queryByRole('option', { name: 'Best match' })).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Search jobs'), 'backend')
+    await waitFor(() => expect(lastSearch(calls).get('sort')).toBe('relevance'))
+    expect(sort).toHaveValue('relevance')
+
+    await user.selectOptions(sort, 'company')
+    await waitFor(() => expect(lastSearch(calls).get('sort')).toBe('company'))
+
+    await user.clear(screen.getByLabelText('Search jobs'))
+    await waitFor(() => expect(lastSearch(calls).get('q')).toBeNull())
+    expect(screen.getByLabelText('Sort')).toHaveValue('company')
+    await user.click(screen.getByRole('button', { name: 'Canada' }))
+    await waitFor(() => expect(lastSearch(calls).getAll('country')).toEqual(['CA']))
+    expect(lastSearch(calls).get('sort')).toBe('company')
+  })
+
+  it('drops best match when the search it ranked is cleared', async () => {
+    const calls = mockApi({ 'GET /jobs': () => page() })
+    const { user } = renderApp('/?q=backend')
+    await screen.findByText('Backend Intern')
+    expect(screen.getByLabelText('Sort')).toHaveValue('relevance')
+    await user.clear(screen.getByLabelText('Search jobs'))
+    await waitFor(() => expect(lastSearch(calls).get('q')).toBeNull())
+    expect(screen.getByLabelText('Sort')).toHaveValue('newest')
+    expect(lastSearch(calls).get('sort')).toBe('newest')
   })
 
   it('pages through results', async () => {

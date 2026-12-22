@@ -28,7 +28,7 @@ export interface JobPage {
   page_size: number
 }
 
-export type JobSort = 'newest' | 'oldest' | 'company'
+export type JobSort = 'relevance' | 'newest' | 'oldest' | 'company'
 
 export interface JobQuery {
   q?: string

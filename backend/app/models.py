@@ -1,7 +1,20 @@
 import enum
 from datetime import UTC, date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, ForeignKey, String, Text, TypeDecorator, UniqueConstraint
+from sqlalchemy import (
+    DDL,
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    String,
+    Text,
+    TypeDecorator,
+    UniqueConstraint,
+    event,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -57,6 +70,23 @@ class Job(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     first_seen_at: Mapped[datetime] = mapped_column()
     last_seen_at: Mapped[datetime] = mapped_column()
+
+
+# Postgres full-text search over jobs: a generated tsvector (title and company weigh more than location)
+# with a GIN index. Not mapped on the model, so SQLite (local dev) creates the table without it.
+# The same DDL runs in migration 0004 and after create_all in tests.
+SEARCH_COLUMN = "search_vector"
+SEARCH_CONFIG = "english"
+JOBS_SEARCH_DDL = [
+    f"""ALTER TABLE jobs ADD COLUMN {SEARCH_COLUMN} tsvector GENERATED ALWAYS AS (
+        setweight(to_tsvector('{SEARCH_CONFIG}', coalesce(title, '')), 'A') ||
+        setweight(to_tsvector('{SEARCH_CONFIG}', coalesce(company, '')), 'A') ||
+        setweight(to_tsvector('{SEARCH_CONFIG}', coalesce(location, '')), 'B')
+    ) STORED""",
+    f"CREATE INDEX ix_jobs_{SEARCH_COLUMN} ON jobs USING GIN ({SEARCH_COLUMN})",
+]
+for statement in JOBS_SEARCH_DDL:
+    event.listen(Job.__table__, "after_create", DDL(statement).execute_if(dialect="postgresql"))
 
 
 class User(Base):

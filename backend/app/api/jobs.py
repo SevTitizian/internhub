@@ -1,17 +1,19 @@
+import re
 from enum import StrEnum
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import false, func, literal_column, or_, select
 
 from app.db import DB
-from app.models import Job
+from app.models import SEARCH_COLUMN, SEARCH_CONFIG, Job
 from app.schemas import JobOut, JobPage
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 
 class Sort(StrEnum):
+    relevance = "relevance"  # needs a search; otherwise newest
     newest = "newest"
     oldest = "oldest"
     company = "company"
@@ -22,6 +24,14 @@ ORDER = {
     Sort.oldest: (Job.posted_at.asc().nulls_last(), Job.id),
     Sort.company: (func.lower(Job.company), Job.id),
 }
+
+
+def prefix_tsquery(q: str) -> str:
+    """'backend eng' -> 'backend:* & eng:*': every word must match, each as a prefix, so results show up
+    while the user is still typing. Only letters and digits get through, so input can't inject tsquery
+    operators."""
+    words = re.findall(r"[^\W_]+", q.lower())
+    return " & ".join(f"{w}:*" for w in words[:10])
 
 
 @router.get("", response_model=JobPage)
@@ -40,11 +50,23 @@ def list_jobs(
     stmt = select(Job)
     if not include_closed:
         stmt = stmt.where(Job.is_active)
-    for term in (q or "").split():
-        term = term.lower()
-        stmt = stmt.where(
-            or_(*(func.lower(col).contains(term, autoescape=True) for col in (Job.title, Job.company, Job.location)))
-        )
+    rank = None
+    if db.get_bind().dialect.name == "postgresql":
+        if tsq := prefix_tsquery(q or ""):
+            query = func.to_tsquery(SEARCH_CONFIG, tsq)
+            vector = literal_column(f"jobs.{SEARCH_COLUMN}")
+            stmt = stmt.where(vector.op("@@")(query))
+            rank = func.ts_rank_cd(vector, query)
+        elif q and q.strip():  # only punctuation, like "%": nothing can match
+            stmt = stmt.where(false())
+    else:  # SQLite in local development: plain substring match on each word
+        for term in (q or "").split():
+            term = term.lower()
+            stmt = stmt.where(
+                or_(
+                    *(func.lower(col).contains(term, autoescape=True) for col in (Job.title, Job.company, Job.location))
+                )
+            )
     if country:
         stmt = stmt.where(Job.country.in_([c.upper() for c in country]))
     if company:
@@ -55,7 +77,12 @@ def list_jobs(
         stmt = stmt.where(Job.salary != "")
 
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = db.scalars(stmt.order_by(*ORDER[sort]).offset((page - 1) * page_size).limit(page_size)).all()
+    if sort == Sort.relevance:
+        # Best match first, newest breaking ties. Without full-text search (no query, or SQLite) it's newest.
+        order = (rank.desc(), *ORDER[Sort.newest]) if rank is not None else ORDER[Sort.newest]
+    else:
+        order = ORDER[sort]
+    rows = db.scalars(stmt.order_by(*order).offset((page - 1) * page_size).limit(page_size)).all()
     return JobPage(items=rows, total=total or 0, page=page, page_size=page_size)
 
 

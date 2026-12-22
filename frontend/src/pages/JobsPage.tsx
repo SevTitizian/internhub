@@ -17,22 +17,32 @@ const COUNTRIES: { code: Country; label: string }[] = [
 const PAGE_SIZE = 25
 
 /** Filters live in the URL, so a search can be bookmarked or shared. */
+/** With a search, results come back best match first; without one there is nothing to rank by. */
+const defaultSort = (q: string): JobSort => (q ? 'relevance' : 'newest')
+
 function useJobFilters() {
   const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const sortParam = params.get('sort') as JobSort | null
   const filters = {
-    q: params.get('q') ?? '',
+    q,
     country: params.getAll('country') as Country[],
     has_salary: params.get('has_salary') === 'true',
-    sort: (params.get('sort') as JobSort | null) ?? 'newest',
+    sort: sortParam && (q || sortParam !== 'relevance') ? sortParam : defaultSort(q),
     page: Number(params.get('page') ?? 1),
   }
   const update = (changes: Partial<typeof filters>) => {
     const next = { ...filters, page: 1, ...changes }
+    // Starting a search ranks by best match; clearing it drops a ranking it no longer has.
+    const searchChanged = changes.q !== undefined && changes.q !== filters.q
+    if (searchChanged && changes.sort === undefined && (!filters.q || next.sort === 'relevance')) {
+      next.sort = defaultSort(next.q)
+    }
     const out = new URLSearchParams()
     if (next.q) out.set('q', next.q)
     next.country.forEach((c) => out.append('country', c))
     if (next.has_salary) out.set('has_salary', 'true')
-    if (next.sort !== 'newest') out.set('sort', next.sort)
+    if (next.sort !== defaultSort(next.q)) out.set('sort', next.sort)
     if (next.page > 1) out.set('page', String(next.page))
     setParams(out, { replace: true })
   }
@@ -156,6 +166,7 @@ export default function JobsPage() {
           aria-label="Sort"
           className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
         >
+          {filters.q && <option value="relevance">Best match</option>}
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
           <option value="company">Company A–Z</option>
