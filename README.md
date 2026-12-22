@@ -1,8 +1,13 @@
 # InternHub
 
+[![CI](https://github.com/SevTitizian/internhub/actions/workflows/ci.yml/badge.svg)](https://github.com/SevTitizian/internhub/actions/workflows/ci.yml)
+[![Ingest postings](https://github.com/SevTitizian/internhub/actions/workflows/ingest.yml/badge.svg)](https://github.com/SevTitizian/internhub/actions/workflows/ingest.yml)
+
+**Live: [internhub-dzer.onrender.com](https://internhub-dzer.onrender.com)** (free hosting: the first visit after a quiet spell takes about a minute to wake the server)
+
 Search every open summer 2027 software engineering internship in the US, Canada and the UK in one place, and track your applications from saved to offer.
 
-> **Status:** in progress. Search, accounts and the application board work end to end; deployment and stats are next. See [Roadmap](#roadmap).
+> **Status:** live. Search, accounts and the application board work end to end; a stats page is next. See [Roadmap](#roadmap).
 
 ![Jobs search, filtered to Canada](docs/jobs.png)
 
@@ -98,5 +103,5 @@ Free-tier note: Render's free web service sleeps after 15 minutes without traffi
 - [x] Application tracker API: Saved → Applied → OA → Interview → Offer / Rejected, with notes and status history
 - [x] React + TypeScript frontend: search, login, drag-and-drop board
 - [x] Production setup: single image, scheduled ingestion, rate limiting, security headers
-- [ ] Live deployment
+- [x] Live deployment (Render + Neon)
 - [ ] Stats: applications per week, response rate by stage
