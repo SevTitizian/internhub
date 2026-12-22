@@ -71,3 +71,14 @@ def make_job(db):
         return job
 
     return make
+
+
+@pytest.fixture
+def auth(client):
+    """Register a user and return its Authorization header; call again with another email for a second user."""
+
+    def make(email: str = "ada@example.com") -> dict[str, str]:
+        resp = client.post("/api/auth/register", json={"email": email, "password": "correct-horse"})
+        return {"Authorization": f"Bearer {resp.json()['access_token']}"}
+
+    return make

@@ -1,11 +1,36 @@
-from datetime import datetime
+import enum
+from datetime import UTC, date, datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, String, Text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, ForeignKey, String, Text, TypeDecorator, UniqueConstraint
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class UTCDateTime(TypeDecorator):
+    """Timezone-aware UTC datetimes on every database. Postgres keeps the offset itself; SQLite drops it,
+    so values read back from SQLite are marked UTC here. Naive values are rejected on write."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect):
+        if value is not None:
+            if value.tzinfo is None:
+                raise ValueError("naive datetime; use datetime.now(UTC)")
+            value = value.astimezone(UTC)
+        return value
+
+    def process_result_value(self, value: datetime | None, dialect):
+        if value is not None:
+            value = value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+        return value
 
 
 class Base(DeclarativeBase):
-    pass
+    type_annotation_map = {datetime: UTCDateTime}
 
 
 class Job(Base):
@@ -28,7 +53,73 @@ class Job(Base):
     category: Mapped[str] = mapped_column(String(100), default="Software")
     bachelors: Mapped[bool] = mapped_column(Boolean, default=True)
     sponsorship: Mapped[str] = mapped_column(String(100), default="")
-    posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    posted_at: Mapped[datetime | None] = mapped_column(index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
-    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    first_seen_at: Mapped[datetime] = mapped_column()
+    last_seen_at: Mapped[datetime] = mapped_column()
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(320), unique=True, index=True)  # stored lowercased
+    password_hash: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    applications: Mapped[list["Application"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class Status(enum.StrEnum):
+    """Board columns, in pipeline order."""
+
+    saved = "saved"
+    applied = "applied"
+    oa = "oa"
+    interview = "interview"
+    offer = "offer"
+    rejected = "rejected"
+    withdrawn = "withdrawn"
+
+
+STATUS_TYPE = Enum(Status, native_enum=False, length=20, values_callable=lambda e: [s.value for s in e])
+
+
+class Application(Base):
+    """A user's application. Linked to an ingested Job when there is one; company/title/url are copied
+    so custom entries (jobs found elsewhere) and closed postings still display."""
+
+    __tablename__ = "applications"
+    __table_args__ = (UniqueConstraint("user_id", "job_id", name="uq_application_user_job"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), index=True)
+    company: Mapped[str] = mapped_column(String(200))
+    title: Mapped[str] = mapped_column(String(300))
+    url: Mapped[str] = mapped_column(String(1000), default="")
+    status: Mapped[Status] = mapped_column(STATUS_TYPE, default=Status.saved, index=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    applied_on: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+    user: Mapped[User] = relationship(back_populates="applications")
+    job: Mapped[Job | None] = relationship()
+    events: Mapped[list["StatusEvent"]] = relationship(
+        back_populates="application", cascade="all, delete-orphan", order_by="StatusEvent.id"
+    )
+
+
+class StatusEvent(Base):
+    """One status change, kept so the stats page can measure time-to-response and stage conversion."""
+
+    __tablename__ = "status_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    from_status: Mapped[Status | None] = mapped_column(STATUS_TYPE)
+    to_status: Mapped[Status] = mapped_column(STATUS_TYPE)
+    changed_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    application: Mapped[Application] = relationship(back_populates="events")

@@ -1,16 +1,14 @@
 from enum import StrEnum
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.db import DB
 from app.models import Job
 from app.schemas import JobOut, JobPage
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
-DB = Annotated[Session, Depends(get_db)]
 
 
 class Sort(StrEnum):
