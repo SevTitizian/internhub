@@ -14,6 +14,11 @@ test('anyone can search and filter jobs', async ({ page }) => {
 
   await page.getByLabel('Search jobs').fill('')
   await expect(rows).toHaveCount(3)
+  // Checkboxes must tick on the click itself, not one render later.
+  await page.getByLabel('Salary listed').check()
+  await expect(rows).toHaveCount(1)
+  await page.getByLabel('Salary listed').uncheck()
+  await expect(rows).toHaveCount(3)
   await page.getByRole('button', { name: 'United Kingdom' }).click()
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('Monzo')

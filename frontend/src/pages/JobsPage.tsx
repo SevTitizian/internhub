@@ -120,9 +120,25 @@ function Chip({ pressed, onClick, children }: { pressed: boolean; onClick: () =>
 }
 
 function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
+  // The router applies URL changes in a transition, and until it lands React would put the box back the
+  // way it was. Show the click at once, then follow the URL.
+  const [shown, setShown] = useState(checked)
+  const [lastChecked, setLastChecked] = useState(checked)
+  if (checked !== lastChecked) {
+    setLastChecked(checked)
+    setShown(checked)
+  }
   return (
     <label className="flex items-center gap-1.5 px-1 text-sm text-slate-700">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-indigo-600" />
+      <input
+        type="checkbox"
+        checked={shown}
+        onChange={(e) => {
+          setShown(e.target.checked)
+          onChange(e.target.checked)
+        }}
+        className="accent-indigo-600"
+      />
       {children}
     </label>
   )
