@@ -58,7 +58,14 @@
     "relativity": "relativity.com",
     "webflow": "webflow.com",
     "mixpanel": "mixpanel.com",
-    "intercom": "intercom.com"
+    "intercom": "intercom.com",
+    "andurilindustries": {"domain": "anduril.com", "name": "Anduril"},
+    "doordashusa": {"domain": "doordash.com", "name": "DoorDash"},
+    "lucidmotors": {"domain": "lucidmotors.com", "name": "Lucid Motors"},
+    "towerresearchcapital": {"domain": "tower-research.com", "name": "Tower Research Capital"},
+    "wehrtyou": {"domain": "hudsonrivertrading.com", "name": "Hudson River Trading"},
+    "sigmacomputing": {"domain": "sigmacomputing.com", "name": "Sigma Computing"},
+    "roku": {"domain": "roku.com", "name": "Roku"}
   },
   "lever": {
     "palantir": "palantir.com",
@@ -86,6 +93,10 @@
     "harvey": "harvey.ai",
     "runway": "runwayml.com",
     "posthog": "posthog.com",
-    "payward": {"domain": "kraken.com", "name": "Kraken"}
+    "payward": {"domain": "kraken.com", "name": "Kraken"},
+    "sierra": {"domain": "sierra.ai", "name": "Sierra"},
+    "plaid": {"domain": "plaid.com", "name": "Plaid"},
+    "wealthsimple": {"domain": "wealthsimple.com", "name": "Wealthsimple"},
+    "1password": {"domain": "1password.com", "name": "1Password"}
   }
 }

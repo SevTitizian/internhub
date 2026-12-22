@@ -83,6 +83,10 @@ def test_parse_posted_invalid(value):
         "Data Scientist Intern - Product Analytics",
         "Data Science & Analytics Intern",
         "College to Corporate IT Intern - Application Development",
+        "Quantitative Development & Strategy Intern",
+        "Site Reliability Engineer Intern",
+        "Intern, Motor Control Software Development and Validation Engineer",
+        "Feasibility Informatics Industrial Placement Intern",  # a UK "industrial placement" is an internship
     ],
 )
 def test_swe_titles_are_kept(title):
@@ -101,6 +105,13 @@ def test_swe_titles_are_kept(title):
         "Mechanical Engineering Intern",
         "Business Operations Engineer Intern",
         "Summer Internship - Business Intelligence",
+        "2027 Flight Test Engineer Intern",
+        "2027 Optical Payload Engineer Intern",
+        "2027 Industrial Engineer Intern",
+        "Intern, Vehicle Motion Controls Engineer, Summer 2027",
+        "Enterprise Data Governance Intern",
+        "AME Intern - Logistics Engineering",
+        "Reliability Engineer Intern",
     ],
 )
 def test_non_swe_titles_are_dropped(title):

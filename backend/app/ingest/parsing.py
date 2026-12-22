@@ -137,7 +137,9 @@ def bachelors_ok(text: str) -> bool:
 NON_SWE = re.compile(
     r"analyst|analytics|business intelligence|\bgis\b|geographic information|sales|marketing|policy|clinical"
     r"|finance|accounting|actuar|business operations|rev ?ops|people|recruit|legal|supply chain|procurement"
-    r"|quality|mechanical|electrical|civil|chemical|manufacturing|process engineer|hardware|construction",
+    r"|quality|mechanical|electrical|civil|chemical|manufacturing|process engineer|hardware|construction"
+    r"|industrial engineer|industrialization|optical|low observables|mission operations|flight test|field test"
+    r"|logistics|sourcing|ai strategy|governance|power electronics|\bcontrols? engineer|reliability engineer|payload",
     re.I,
 )
 IT_ROLE = re.compile(r"\bIT\b")  # case-sensitive: IT support and IT innovation roles, not the word "it"
