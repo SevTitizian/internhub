@@ -3,8 +3,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth/useAuth'
 import { AuthCard, FormError, inputClass, primaryButton } from '../components/AuthCard'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function ResetPasswordPage() {
+  usePageTitle('Choose a new password')
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
   const { resetPassword } = useAuth()

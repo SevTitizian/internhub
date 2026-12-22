@@ -4,8 +4,10 @@ import { Link } from 'react-router'
 import { api } from '../api/client'
 import { useAuthOptions } from '../auth/useAuthOptions'
 import { AuthCard, FormError, inputClass, primaryButton } from '../components/AuthCard'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function ForgotPasswordPage() {
+  usePageTitle('Reset password')
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

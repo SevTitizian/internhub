@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '../auth/useAuth'
 import { useAuthOptions } from '../auth/useAuthOptions'
+import { usePageTitle } from '../lib/usePageTitle'
 
 /** Only same-site paths, so ?next= can't send someone to another site after login. */
 function safeNext(next: string | null): string {
@@ -10,6 +11,7 @@ function safeNext(next: string | null): string {
 }
 
 export default function LoginPage() {
+  usePageTitle('Log in')
   const { isLoggedIn, login, register } = useAuth()
   const canReset = useAuthOptions().data?.password_reset ?? false
   const navigate = useNavigate()

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -110,3 +110,35 @@ def test_prefix_tsquery():
     assert prefix_tsquery("Backend  ENG") == "backend:* & eng:*"
     assert prefix_tsquery("c++ & | ! :*") == "c:*"
     assert prefix_tsquery("") == ""
+
+
+def test_posted_within_days(client, make_job):
+    now = datetime.now(UTC)
+    fresh = make_job(posted_at=now - timedelta(days=2))
+    make_job(posted_at=now - timedelta(days=20))
+    undated_recent = make_job(posted_at=None, first_seen_at=now - timedelta(days=1))
+    ids = {j["id"] for j in client.get("/api/jobs", params={"posted_within_days": 7}).json()["items"]}
+    assert ids == {fresh.id, undated_recent.id}
+    assert client.get("/api/jobs", params={"posted_within_days": 0}).status_code == 422
+
+
+def test_hide_tracked_leaves_out_your_jobs_only(client, make_job, auth):
+    mine, other = make_job(), make_job()
+    ada, bob = auth(), auth("bob@example.com")
+    assert client.post("/api/applications", json={"job_id": mine.id}, headers=ada).status_code == 201
+
+    def ids(headers=None):
+        page = client.get("/api/jobs", params={"hide_tracked": True}, headers=headers or {}).json()
+        return {j["id"] for j in page["items"]}
+
+    assert ids(ada) == {other.id}
+    assert ids(bob) == {mine.id, other.id}  # someone else's tracking doesn't hide anything
+    assert ids() == {mine.id, other.id}  # logged out: the flag is ignored
+    assert ids({"Authorization": "Bearer not-a-token"}) == {mine.id, other.id}  # a bad token is just logged out
+
+
+def test_reports_when_postings_were_last_updated(client, make_job):
+    assert client.get("/api/jobs").json()["updated_at"] is None
+    make_job(last_seen_at=datetime(2026, 12, 1, 12, tzinfo=UTC))
+    make_job(last_seen_at=datetime(2026, 12, 3, 6, tzinfo=UTC))
+    assert client.get("/api/jobs").json()["updated_at"].startswith("2026-12-03T06:00:00")

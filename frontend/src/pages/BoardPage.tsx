@@ -19,6 +19,7 @@ import ApplicationPanel from '../components/ApplicationPanel'
 import { statusChange, useCreateApplication, useUpdateApplication } from '../lib/applications'
 import { timeAgo } from '../lib/format'
 import { STATUS_DOT, STATUS_LABEL } from '../lib/status'
+import { usePageTitle } from '../lib/usePageTitle'
 
 function CardBody({ app }: { app: Application }) {
   return (
@@ -106,6 +107,7 @@ function AddApplication() {
 }
 
 export default function BoardPage() {
+  usePageTitle('My applications')
   const applications = useQuery({ queryKey: ['applications'], queryFn: () => api.listApplications() })
   const update = useUpdateApplication()
   const [openId, setOpenId] = useState<number | null>(null)

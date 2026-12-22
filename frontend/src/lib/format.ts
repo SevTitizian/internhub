@@ -50,3 +50,10 @@ export function shortDate(isoDay: string): string {
   const [y, m, d] = isoDay.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString('en', { month: 'short', day: 'numeric' })
 }
+
+/** Posted in the last three days: worth flagging, since the earliest applicants get read first. */
+export function isNew(iso: string | null, now: Date = new Date()): boolean {
+  if (!iso) return false
+  const age = now.getTime() - new Date(iso).getTime()
+  return age >= 0 && age < 3 * 86_400_000
+}

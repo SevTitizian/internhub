@@ -7,6 +7,7 @@ import FunnelList from '../components/FunnelList'
 import WeeklyChart from '../components/WeeklyChart'
 import { shortDate } from '../lib/format'
 import { fillWeeks, percent } from '../lib/stats'
+import { usePageTitle } from '../lib/usePageTitle'
 
 function StatTile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -29,6 +30,7 @@ function Card({ title, subtitle, children }: { title: string; subtitle: string; 
 }
 
 export default function StatsPage() {
+  usePageTitle('Stats')
   const stats = useQuery({ queryKey: ['stats'], queryFn: api.getStats })
 
   if (stats.isPending) return <p className="text-sm text-slate-500">Loading…</p>

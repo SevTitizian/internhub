@@ -17,7 +17,7 @@ export default function CompanyLogo({ company, domain }: { company: string; doma
     )
   }
   return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-slate-200 text-xs font-semibold text-slate-600">
+    <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-slate-200 text-xs font-semibold text-slate-600">
       {company.charAt(0).toUpperCase()}
     </span>
   )

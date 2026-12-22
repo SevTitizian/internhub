@@ -63,6 +63,18 @@ def clear_session(response: Response) -> None:
     response.delete_cookie(SESSION_COOKIE, path="/", secure=settings.environment == "production", httponly=True)
 
 
+def get_optional_user(
+    request: Request,
+    bearer: Annotated[str | None, Depends(oauth2_scheme)],
+    db: Annotated[Session, Depends(get_db)],
+) -> User | None:
+    """The signed-in user, or None: for read-only routes that also work logged out."""
+    try:
+        return get_current_user(request, bearer, db)
+    except HTTPException:
+        return None
+
+
 def get_current_user(
     request: Request,
     bearer: Annotated[str | None, Depends(oauth2_scheme)],
@@ -95,3 +107,4 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]

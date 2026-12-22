@@ -4,8 +4,10 @@ import { useNavigate } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { FormError, inputClass } from '../components/AuthCard'
 import { formatDate } from '../lib/format'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function AccountPage() {
+  usePageTitle('Account')
   const { user, deleteAccount } = useAuth()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')

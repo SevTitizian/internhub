@@ -32,6 +32,7 @@ class JobPage(BaseModel):
     total: int
     page: int
     page_size: int
+    updated_at: datetime | None = None  # when the ingestion worker last saw a posting
 
 
 # ---------- auth ----------

@@ -26,6 +26,7 @@ export interface JobPage {
   total: number
   page: number
   page_size: number
+  updated_at: string | null
 }
 
 export type JobSort = 'relevance' | 'newest' | 'oldest' | 'company'
@@ -33,7 +34,10 @@ export type JobSort = 'relevance' | 'newest' | 'oldest' | 'company'
 export interface JobQuery {
   q?: string
   country?: Country[]
+  company?: string
   has_salary?: boolean
+  posted_within_days?: number
+  hide_tracked?: boolean
   sort?: JobSort
   page?: number
   page_size?: number

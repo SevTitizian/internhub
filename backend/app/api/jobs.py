@@ -1,4 +1,5 @@
 import re
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Annotated
 
@@ -6,8 +7,9 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import false, func, literal_column, or_, select
 
 from app.db import DB
-from app.models import SEARCH_COLUMN, SEARCH_CONFIG, Job
+from app.models import SEARCH_COLUMN, SEARCH_CONFIG, Application, Job
 from app.schemas import JobOut, JobPage
+from app.security import OptionalUser
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -37,11 +39,14 @@ def prefix_tsquery(q: str) -> str:
 @router.get("", response_model=JobPage)
 def list_jobs(
     db: DB,
+    user: OptionalUser,
     q: Annotated[str | None, Query(max_length=200, description="Words to match in title, company or location")] = None,
     country: Annotated[list[str] | None, Query(description="US, CA or GB; repeat for several")] = None,
     company: str | None = None,
     source: str | None = None,
     has_salary: bool = False,
+    posted_within_days: Annotated[int | None, Query(ge=1, le=365, description="Only postings this recent")] = None,
+    hide_tracked: Annotated[bool, Query(description="Leave out jobs you already track (needs a session)")] = False,
     include_closed: bool = False,
     sort: Sort = Sort.newest,
     page: Annotated[int, Query(ge=1)] = 1,
@@ -75,6 +80,13 @@ def list_jobs(
         stmt = stmt.where(Job.source == source)
     if has_salary:
         stmt = stmt.where(Job.salary != "")
+    if posted_within_days:
+        cutoff = datetime.now(UTC) - timedelta(days=posted_within_days)
+        # Some sources have no posting date; for those, when we first saw it is the best guess.
+        stmt = stmt.where(func.coalesce(Job.posted_at, Job.first_seen_at) >= cutoff)
+    if hide_tracked and user is not None:
+        tracked = select(Application.job_id).where(Application.user_id == user.id, Application.job_id.is_not(None))
+        stmt = stmt.where(Job.id.not_in(tracked))
 
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     if sort == Sort.relevance:
@@ -83,7 +95,8 @@ def list_jobs(
     else:
         order = ORDER[sort]
     rows = db.scalars(stmt.order_by(*order).offset((page - 1) * page_size).limit(page_size)).all()
-    return JobPage(items=rows, total=total or 0, page=page, page_size=page_size)
+    updated_at = db.scalar(select(func.max(Job.last_seen_at)))
+    return JobPage(items=rows, total=total or 0, page=page, page_size=page_size, updated_at=updated_at)
 
 
 @router.get("/{job_id}", response_model=JobOut)

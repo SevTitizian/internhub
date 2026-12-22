@@ -74,7 +74,7 @@ describe('JobsPage', () => {
   it('pages through results', async () => {
     const calls = mockApi({ 'GET /jobs': () => page(undefined, 60) })
     const { user } = renderApp('/')
-    expect(await screen.findByText(/page 1 of 3/)).toBeInTheDocument()
+    expect(await screen.findByText(/page 1 of 3/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(calls.at(-1)!.params.get('page')).toBe('2'))
   })
@@ -101,5 +101,57 @@ describe('JobsPage', () => {
     mockApi({ 'GET /jobs': () => [503, { detail: 'Service unavailable' }] })
     renderApp('/')
     expect(await screen.findByText(/Couldn’t load jobs: Service unavailable/)).toBeInTheDocument()
+  })
+
+  it('filters to one company from its name, with a way back to all', async () => {
+    const calls = mockApi({ 'GET /jobs': () => page() })
+    const { user } = renderApp('/')
+    await user.click(await screen.findByRole('button', { name: 'Shopify' }))
+    await waitFor(() => expect(lastSearch(calls).get('company')).toBe('Shopify'))
+    await user.click(screen.getByRole('button', { name: 'Show all companies, not just Shopify' }))
+    await waitFor(() => expect(lastSearch(calls).get('company')).toBeNull())
+  })
+
+  it('asks for the past week, and offers to clear filters when nothing matches', async () => {
+    const calls = mockApi({ 'GET /jobs': ({ params }) => (params.get('posted_within_days') ? page([]) : page()) })
+    const { user } = renderApp('/')
+    await screen.findByText('Backend Intern')
+    await user.click(screen.getByRole('button', { name: 'Past week' }))
+    expect(await screen.findByText('No internships match those filters.')).toBeInTheDocument()
+    expect(lastSearch(calls).get('posted_within_days')).toBe('7')
+    await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+    expect(await screen.findByText('Backend Intern')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Past week' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('shows the result count and when postings were last updated', async () => {
+    mockApi({ 'GET /jobs': () => ({ ...page(undefined, 1395), updated_at: new Date(Date.now() - 2 * 3600_000).toISOString() }) })
+    renderApp('/')
+    expect(await screen.findByText('1,395 internships')).toBeInTheDocument()
+    expect(screen.getByText(/last updated 2 hours ago/)).toBeInTheDocument()
+  })
+
+  it('offers "Hide tracked" only when logged in, and sends it', async () => {
+    const calls = mockApi({ 'GET /auth/me': () => ME, 'GET /jobs': () => page(), 'GET /applications': () => [] })
+    const { user } = renderApp('/')
+    await user.click(await screen.findByLabelText('Hide tracked'))
+    await waitFor(() => expect(lastSearch(calls).get('hide_tracked')).toBe('true'))
+    expect(screen.queryByRole('link', { name: 'Get started' })).not.toBeInTheDocument()
+  })
+
+  it('invites logged-out visitors to sign up, and hides "Hide tracked"', async () => {
+    mockApi({ 'GET /jobs': () => page() })
+    renderApp('/')
+    expect(await screen.findByRole('link', { name: 'Get started' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Hide tracked')).not.toBeInTheDocument()
+  })
+
+  it('jumps to the search box on "/"', async () => {
+    mockApi({ 'GET /jobs': () => page() })
+    const { user } = renderApp('/')
+    await screen.findByText('Backend Intern')
+    await user.keyboard('/')
+    expect(screen.getByLabelText('Search jobs')).toHaveFocus()
+    expect(screen.getByLabelText('Search jobs')).toHaveValue('')
   })
 })
