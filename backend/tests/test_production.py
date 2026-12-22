@@ -10,6 +10,14 @@ from app.ratelimit import RateLimiter
 # ---------- settings ----------
 
 
+@pytest.fixture(autouse=True)
+def clean_settings_env(monkeypatch):
+    """Settings tests must not see the CI or developer environment (CI sets DATABASE_URL)."""
+    for var in ("DATABASE_URL", "SECRET_KEY", "ENVIRONMENT", "STATIC_DIR"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+
+
 @pytest.mark.parametrize(
     "url",
     [
