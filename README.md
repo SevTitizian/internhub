@@ -7,11 +7,13 @@
 
 Search every open summer 2027 software engineering internship in the US, Canada and the UK in one place, and track your applications from saved to offer.
 
-> **Status:** live. Search, accounts and the application board work end to end; a stats page is next. See [Roadmap](#roadmap).
+> **Status:** live. Search, accounts, the application board and the stats page all work end to end. See [Roadmap](#roadmap).
 
 ![Jobs search, filtered to Canada](docs/jobs.png)
 
 ![Application board](docs/board.png)
+
+![Stats page](docs/stats.png)
 
 ## How it works
 
@@ -27,6 +29,7 @@ Search every open summer 2027 software engineering internship in the US, Canada 
 - **API** (`backend/app/api/`) gives paginated search across title, company and location, with filters for country, company, source and salary.
 - **Accounts**: passwords are hashed with Argon2id, and login returns a signed JWT (OAuth2 password flow, so the "Authorize" button in `/docs` works). Unknown emails take as long to reject as wrong passwords, so login timing doesn't reveal who has an account.
 - **Frontend** (`frontend/`): React and TypeScript. The jobs search keeps its filters in the URL, so a search can be bookmarked or shared. On the drag-and-drop board, moves show at once and roll back if the server refuses them. Every action also works from the keyboard, through the card's detail panel.
+- **Stats**: applications per week, response rate, the median wait for a first reply, and how far applications get (applied → OA or interview → interviewed → offer). They are computed from the status history, so an application that was later rejected still counts as having had its interview. Every chart has a table view, keyboard-reachable tooltips and screen-reader labels.
 - **Application tracker**: users track ingested postings or jobs found elsewhere. Every status change is stored as an event, which is what the stats page will measure response rates from. One user's applications are invisible to another: they return 404, not 403.
 
 ## Stack
@@ -68,6 +71,7 @@ docker compose exec app python -m app.ingest
 | GET | `/api/applications` | Your applications, newest activity first; optional `status` filter |
 | POST | `/api/applications` | Track a job: `job_id`, or `company` + `title` (+ `url`) for one found elsewhere |
 | GET / PATCH / DELETE | `/api/applications/{id}` | Read, update (status, notes, applied date…) or remove one |
+| GET | `/api/stats` | Your stats: totals, response rate, median days to a reply, weekly counts, funnel |
 | GET | `/api/health` | Health check |
 
 Tracker statuses: `saved`, `applied`, `oa`, `interview`, `offer`, `rejected`, `withdrawn`. The `/api/applications` routes need an `Authorization: Bearer <token>` header.
@@ -77,9 +81,9 @@ Example: `GET /api/jobs?q=backend&country=CA&country=US&page_size=10`
 ## Tests
 
 ```bash
-make test                  # backend: 56 tests: parsers, pipeline (with mocked HTTP), jobs API, auth, tracker
+make test                  # backend: 76 tests: parsers, pipeline (with mocked HTTP), jobs API, auth, tracker, stats, production config
 make lint
-cd frontend && npm test    # frontend: 22 tests: API client, search, login, board
+cd frontend && npm test    # frontend: 31 tests: API client, search, login, board, stats
 ```
 
 On every push and pull request, CI runs the backend lint, a migration up/down check and the test suite against a real Postgres service. It also runs the frontend lint, typecheck, tests and production build.
@@ -104,4 +108,4 @@ Free-tier note: Render's free web service sleeps after 15 minutes without traffi
 - [x] React + TypeScript frontend: search, login, drag-and-drop board
 - [x] Production setup: single image, scheduled ingestion, rate limiting, security headers
 - [x] Live deployment (Render + Neon)
-- [ ] Stats: applications per week, response rate by stage
+- [x] Stats: applications per week, response rate, time to reply, stage funnel

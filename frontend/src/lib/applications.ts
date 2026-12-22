@@ -25,8 +25,10 @@ export function useUpdateApplication() {
       return { previous }
     },
     onError: (_err, _vars, context) => queryClient.setQueryData(KEY, context?.previous),
-    onSuccess: (updated) =>
-      queryClient.setQueryData<Application[]>(KEY, (apps) => apps?.map((a) => (a.id === updated.id ? updated : a))),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<Application[]>(KEY, (apps) => apps?.map((a) => (a.id === updated.id ? updated : a)))
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+    },
   })
 }
 
@@ -34,7 +36,10 @@ export function useCreateApplication() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: api.createApplication,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: KEY })
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+    },
   })
 }
 
@@ -42,6 +47,9 @@ export function useDeleteApplication() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: api.deleteApplication,
-    onSuccess: (_data, id) => queryClient.setQueryData<Application[]>(KEY, (apps) => apps?.filter((a) => a.id !== id)),
+    onSuccess: (_data, id) => {
+      queryClient.setQueryData<Application[]>(KEY, (apps) => apps?.filter((a) => a.id !== id))
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+    },
   })
 }

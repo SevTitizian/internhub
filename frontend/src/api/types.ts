@@ -83,3 +83,26 @@ export interface ApplicationCreate {
 }
 
 export type ApplicationUpdate = Partial<Pick<Application, 'company' | 'title' | 'url' | 'status' | 'notes' | 'applied_on'>>
+
+export interface WeekCount {
+  week_start: string // Monday, YYYY-MM-DD
+  count: number
+}
+
+export interface FunnelStage {
+  stage: 'applied' | 'positive' | 'interview' | 'offer'
+  label: string
+  count: number
+}
+
+export interface Stats {
+  tracked: number
+  applied: number
+  responded: number
+  response_rate: number | null
+  median_days_to_response: number | null
+  offers: number
+  by_status: Record<Status, number>
+  weekly: WeekCount[]
+  funnel: FunnelStage[]
+}

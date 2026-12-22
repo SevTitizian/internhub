@@ -26,6 +26,27 @@ export function formatDate(isoDate: string): string {
 
 /** Today's date in the user's own time zone, as YYYY-MM-DD. */
 export function localToday(now: Date = new Date()): string {
+  return isoDate(now)
+}
+
+/** YYYY-MM-DD for a local date. */
+export function isoDate(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** The Mondays of the last `count` weeks, oldest first, ending with this week (local time). */
+export function lastMondays(count: number, now: Date = new Date()): string[] {
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(monday)
+    d.setDate(monday.getDate() - 7 * (count - 1 - i))
+    return isoDate(d)
+  })
+}
+
+/** "Nov 3" for a YYYY-MM-DD date. */
+export function shortDate(isoDay: string): string {
+  const [y, m, d] = isoDay.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en', { month: 'short', day: 'numeric' })
 }

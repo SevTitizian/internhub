@@ -4,6 +4,7 @@ import type {
   ApplicationUpdate,
   JobPage,
   JobQuery,
+  Stats,
   Status,
   Token,
   User,
@@ -114,4 +115,6 @@ export const api = {
   updateApplication: (id: number, body: ApplicationUpdate) =>
     request<Application>(`/applications/${id}`, { method: 'PATCH', json: body }),
   deleteApplication: (id: number) => request<void>(`/applications/${id}`, { method: 'DELETE' }),
+
+  getStats: () => request<Stats>('/stats'),
 }

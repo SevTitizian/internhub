@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from app.api import applications, auth, jobs
+from app.api import applications, auth, jobs, stats
 from app.config import settings
 
 # The app loads only its own scripts and styles; logos come from Google's favicon service.
@@ -53,6 +53,7 @@ def create_app(static_dir: str | None = settings.static_dir) -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(auth.router)
     app.include_router(applications.router)
+    app.include_router(stats.router)
 
     @app.get("/api/health", tags=["meta"])
     def health() -> dict[str, str]:
